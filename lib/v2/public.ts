@@ -8,6 +8,7 @@ import { cache } from "react";
 import { db } from "@/lib/db";
 import { competitions, matches, rounds, seasons, stages, teams } from "@/lib/db/schema-v2";
 import { computeStandings } from "./standings";
+import { slugify } from "./provider-mapping";
 
 export const getCompetition = cache(async (slug: string) => {
   const [c] = await db.select().from(competitions).where(eq(competitions.slug, slug));
@@ -86,4 +87,52 @@ export async function regularStandings(seasonId: number) {
     : [];
   const byId = new Map(names.map((t) => [t.id, t]));
   return computeStandings(teamIds, finished).map((r) => ({ ...r, name: byId.get(r.teamId)?.name ?? "?", color: byId.get(r.teamId)?.color ?? "#64748b" }));
+}
+
+/** URL pública de un partido: /{comp}/partido/{id}-{local}-vs-{visitante}. */
+export function matchPath(competitionSlug: string, m: { id: number; home: string | null; away: string | null }) {
+  return `/${competitionSlug}/partido/${m.id}-${slugify(m.home ?? "por-definir")}-vs-${slugify(m.away ?? "por-definir")}`;
+}
+
+/** Un partido con sus equipos, jornada y temporada (para la página pública). */
+export async function publicMatch(competitionId: number, matchId: number) {
+  const [m] = await db
+    .select({
+      id: matches.id,
+      kickoffAt: matches.kickoffAt,
+      status: matches.status,
+      minute: matches.minute,
+      leg: matches.leg,
+      homeScore: matches.homeScore,
+      awayScore: matches.awayScore,
+      homePens: matches.homePens,
+      awayPens: matches.awayPens,
+      home: home.name,
+      away: away.name,
+      homeColor: home.colorPrimary,
+      awayColor: away.colorPrimary,
+      roundSlug: rounds.slug,
+      roundName: rounds.name,
+      seasonName: seasons.name,
+    })
+    .from(matches)
+    .innerJoin(rounds, eq(rounds.id, matches.roundId))
+    .innerJoin(seasons, eq(seasons.id, matches.seasonId))
+    .leftJoin(home, eq(home.id, matches.homeTeamId))
+    .leftJoin(away, eq(away.id, matches.awayTeamId))
+    .where(and(eq(matches.id, matchId), eq(seasons.competitionId, competitionId)));
+  return m ?? null;
+}
+
+/** Para el sitemap: competiciones habilitadas con jornadas y partidos de la temporada vigente. */
+export async function sitemapEntries() {
+  const comps = await db.select().from(competitions).where(eq(competitions.enabled, true));
+  const out: { comp: string; rounds: string[]; matches: { id: number; home: string | null; away: string | null; kickoffAt: Date }[] }[] = [];
+  for (const c of comps) {
+    const s = await currentSeason(c.id);
+    if (!s) continue;
+    const sched = await seasonSchedule(s.id);
+    out.push({ comp: c.slug, rounds: [...new Set(sched.map((m) => m.roundSlug))], matches: sched });
+  }
+  return out;
 }

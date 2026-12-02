@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { currentSeason, getCompetition, seasonSchedule } from "@/lib/v2/public";
+import { currentSeason, getCompetition, matchPath, seasonSchedule } from "@/lib/v2/public";
 
 export const revalidate = 300;
 
@@ -39,10 +39,13 @@ export default async function CalendarioPage({ params }: Props) {
       </div>
       {[...byRound.values()].map((ms) => (
         <section key={ms[0].roundSlug} id={ms[0].roundSlug} className="grid gap-2">
-          <h2 className="font-display text-lg font-bold">{ms[0].roundName}</h2>
+          <h2 className="font-display text-lg font-bold">
+            <Link className="hover:underline" href={`/${comp.slug}/jornada/${ms[0].roundSlug}`}>{ms[0].roundName}</Link>
+          </h2>
           <ul className="divide-y divide-[var(--color-border)] rounded-lg border border-[var(--color-border)]">
             {ms.map((m) => (
-              <li key={m.id} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2.5 text-sm">
+              <li key={m.id}>
+                <Link href={matchPath(comp.slug, m)} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2.5 text-sm hover:bg-[var(--color-surface-2)]">
                 <span className="truncate text-right">{m.home ?? "Por definir"}</span>
                 <span className="min-w-20 text-center font-mono font-bold tabular-nums">
                   {m.status === "finished" || m.status === "live" ? `${m.homeScore} - ${m.awayScore}` : fmt.format(m.kickoffAt)}
@@ -50,6 +53,7 @@ export default async function CalendarioPage({ params }: Props) {
                   {m.leg && <span className="block text-[10px] font-normal text-[var(--color-muted-foreground)]">{m.leg === 1 ? "Ida" : "Vuelta"}</span>}
                 </span>
                 <span className="truncate">{m.away ?? "Por definir"}</span>
+                </Link>
               </li>
             ))}
           </ul>
