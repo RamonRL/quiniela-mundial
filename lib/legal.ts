@@ -20,7 +20,7 @@ export const LEGAL_OWNER = {
   city: "Cornellá de Llobregat",
   province: "Barcelona",
   country: "España",
-  email: "admin@quinielamundial.es",
+  email: "hola@quinifut.com",
   /** Handles públicos de las redes activas. */
   social: {
     tiktok: { handle: "@quinielamundial", url: "https://tiktok.com/@quinielamundial" },
