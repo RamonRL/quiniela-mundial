@@ -33,11 +33,13 @@ const url =
   process.env.DATABASE_DIRECT_URL ?? process.env.DATABASE_URL ?? "postgres://localhost:5432/postgres";
 
 export default defineConfig({
-  schema: "./lib/db/schema.ts",
+  // schema.ts = tablas v1 (public): se mantienen declaradas para que drizzle-kit
+  // nunca genere DROP sobre ellas. schema-v2.ts = esquema `app`.
+  schema: ["./lib/db/schema.ts", "./lib/db/schema-v2.ts"],
   out: "./drizzle/migrations",
   dialect: "postgresql",
   dbCredentials: { url },
-  schemaFilter: ["public"],
+  schemaFilter: ["public", "app"],
   verbose: true,
   strict: true,
 });
