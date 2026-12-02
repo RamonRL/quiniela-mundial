@@ -120,7 +120,20 @@ Script genérico `scripts/v2/seed-season.ts --competition liga-mx --season claus
 
 Formatos cubiertos: liga + liguilla con ida y vuelta (`two_legged`, `leg`, `tie_key`), play-in, cuadrangulares o triangulares (`kind='playoff_group'` + `group_label` en standings), grupos (Honduras) y gran final entre campeones (otra `stage`). **Para el MVP solo se puntúa partido a partido**, así que el formato solo afecta a la presentación (agrupar por fase/jornada y mostrar el global de una eliminatoria).
 
-IDs del proveedor a verificar en Fase 0 (`/leagues?country=…`): Liga MX **262**. Para Costa Rica, Guatemala, Honduras, El Salvador y Panamá se confirman en la Fase 2. No los doy por buenos sin consultarlos.
+**Verificado 2026-12-02** (`scripts/v2/check-coverage.ts`):
+
+| Liga | ID | Temporada del proveedor | Cobertura |
+|---|---|---|---|
+| Liga MX | 262 | Año de inicio: `2024` = Apertura 2024 + Clausura 2025 | eventos, alineaciones, estadísticas, standings |
+| Costa Rica · Primera División | 162 | Año de inicio (Apertura + Clausura) | eventos, alineaciones, standings |
+| Guatemala · Liga Nacional | 339 | Año de inicio | eventos, alineaciones, **sin standings** (se calcula la tabla nosotros) |
+| Honduras · Liga Nacional | 234 | Año de inicio (a confirmar) | eventos, alineaciones, standings |
+| El Salvador · Primera División | 370 | (a confirmar) | eventos, **sin alineaciones**, standings |
+| Panamá · LPF | 304 | **Año natural** (`2026` = ene–dic 2026) | eventos, alineaciones, standings |
+
+Por eso `provider_season` es configuración por temporada: en Panamá el Clausura 2027 será la temporada `2027` del proveedor; en Liga MX, la `2026`.
+
+Nombres de ronda reales (Liga MX 2024): `Clausura - 1…17`, `Clausura - Reclasificacion` (sin tilde en Clausura, con tilde en Apertura), `Clausura - Play-offs`, `Clausura - Quarter-finals`, `Clausura - Semi-finals`, `Clausura - Final`. Costa Rica: `… - Semi-finals`, `… - Finals`, `… - Gran Final`. **El mapeo se hace sin distinguir mayúsculas ni tildes**, y las rondas sin regla se reportan. La fiabilidad en directo (marcador y minuto a tiempo) se mide en sombra durante la liguilla, con el plan de pago activo.
 
 ## 6. Migración de datos de la v1
 

@@ -40,7 +40,19 @@ where link_url ~* '(bet|apuesta|casino|caliente|codere|bwin|1xbet|stake|luckia|s
 -- Anuncios fijados de ligas
 select id, name, announcement from leagues where announcement ~* '(apuest|premio|bote|pozo|dinero|\$|€|mxn)';
 ```
-Lo ejecuto (solo lectura) cuando me des el visto bueno. Si hay patrocinadores de juego, hay que quitarlos también del archivo.
+**Resultado (2026-12-02, solo lectura sobre producción):**
+
+| Qué | Resultado |
+|---|---|
+| Noticias publicadas | 137. Con **cuotas u operadores de apuestas**: `candidatos-bota-oro-mundial-2026-mbappe-haaland-lamine` (la peor), `grupos-mundial-2026-favoritos-bombo-muerte`, `convocatoria-francia-mundial-2026-deschamps-mbappe`, `cronica-argelia-austria-mundial-2026-doblete-mahrez`, `cronica-portugal-croacia-mundial-2026-ramos-agonico` (las dos últimas pueden ser falsos positivos por "+NNN"; revisar). Describen el **producto como "apostar"**: la Bota de Oro, `grupos-…-bombo-muerte`, `como-funciona-quiniela-mundial-amigos-2026` y `formato-mundial-2026-48-selecciones-12-grupos`. El resto de coincidencias es uso futbolístico ("apuesta por Son", "premio Balón de Oro"). |
+| Patrocinadores | 20 en total; **ninguno** con dominios de juego |
+| Anuncios fijados de ligas | **2 con premios en dinero escritos por los dueños**: "1st Place: 500$ 2nd Place: 300$ 3rd Place: 200$" y "EL GANADOR RECIBE UN VALE EN AMAZON DE 300€". Estaban tras el login (Google no los ve), pero **es exactamente lo que la v2 debe impedir**. |
+| Tablón de novedades | 0 |
+| Último backup de BD registrado | 2026-10-14 |
+
+Acciones en la v2:
+- **Moderación del anuncio fijado y del nombre y descripción de la quiniela**: al guardar, se rechazan importes y menciones de premios (`$`, `€`, `MXN`, "premio", "vale", "bote", "pozo", "apuesta"…), con el mensaje "QuiniFut no permite premios ni dinero en las quinielas". Lo prohíben también los Términos (contenido de usuario).
+- Archivo del Mundial: las 4–5 noticias marcadas no se incluyen en el snapshot (410) y las 4 que llaman "apostar" al producto se corrigen antes del snapshot.
 
 **Ninguno de estos contenidos pasa a la v2**: no hay noticias en el MVP, los textos se reescriben y el archivo del Mundial (D5) se genera **excluyendo** la noticia de cuotas (410 Gone) y con los textos de "apuestas" corregidos antes del snapshot.
 
