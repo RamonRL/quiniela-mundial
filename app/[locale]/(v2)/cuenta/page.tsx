@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth/guards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NicknameForm } from "./nickname-form";
+import { DeleteAccount } from "./delete-account";
 
 export const metadata = { title: "Cuenta · QuiniFut", robots: { index: false } };
 
@@ -22,6 +23,10 @@ export default async function PerfilPage() {
             <Button type="submit" variant="outline">Cerrar sesión</Button>
           </form>
         </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Eliminar cuenta</CardTitle></CardHeader>
+        <CardContent><DeleteAccount /></CardContent>
       </Card>
     </div>
   );
