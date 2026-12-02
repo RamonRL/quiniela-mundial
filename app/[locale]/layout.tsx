@@ -7,6 +7,7 @@ import {
 } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { BRAND } from "@/lib/brand";
 import { NavigationProgress } from "@/components/shell/navigation-progress";
 import { OrganizationLD, WebApplicationLD } from "@/components/seo/jsonld";
 import { GoogleTag } from "@/components/analytics/google-tag";
@@ -50,80 +51,47 @@ const jetbrains = JetBrains_Mono({
   display: "swap",
 });
 
-const appName = process.env.NEXT_PUBLIC_APP_NAME ?? "Quiniela Mundial";
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://quinielamundial.es";
+const appName = BRAND.name;
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.url;
 
-// Title template usa "%s · Quiniela Mundial 2026" → cada página declara su
-// propio metadata.title corto ("Calendario") y se concatena. La default
-// (cuando una page no declara title) está cargada de keywords objetivo.
+// Plantilla "%s · QuiniFut": cada página declara su título corto. Vocabulario
+// de docs/v2/SEO.md y sin términos de apuestas (docs/v2/PUBLICIDAD.md).
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Quiniela Mundial 2026 · Predicciones, calendario y resultados",
-    template: "%s · Quiniela Mundial 2026",
+    default: `${BRAND.name} · Quiniela Liga MX gratis con amigos, sin apuestas`,
+    template: `%s · ${BRAND.name}`,
   },
-  description:
-    "Quiniela del Mundial 2026 (también porra, prode, polla o pool) para amigos, equipos y empresas. Calendario completo, grupos, bracket FIFA, goleadores y predicciones colaborativas. Gratis hasta 20 miembros; planes para grupos grandes.",
+  description: `${BRAND.tagline}. Crea tu quiniela de la Liga MX, invita a tus amigos o a tu oficina y compite por puntos en un ranking en vivo. Gratis hasta 10 participantes.`,
   applicationName: appName,
   keywords: [
-    // Marca y variaciones del torneo
-    "Mundial 2026",
-    "Copa Mundial 2026",
-    "Copa Mundial de la FIFA 2026",
-    "FIFA World Cup 2026",
-    "Mundial USA Canadá México 2026",
-    // Quiniela y sinónimos regionales — España, México, Argentina,
-    // Uruguay, Colombia, Venezuela, USA hispano.
-    "quiniela",
-    "quiniela mundial",
-    "quiniela mundial 2026",
-    "porra mundial 2026",
-    "porra del mundial",
-    "prode mundial 2026",
-    "prode mundial",
-    "polla del mundial",
-    "polla mundial 2026",
-    "pool mundial",
-    "bolón mundial",
-    // Casos de uso
-    "quiniela amigos",
-    "quiniela empresa",
-    "quiniela empresarial",
-    "quiniela oficina",
-    // Verticales que la app cubre
-    "predicciones mundial 2026",
-    "calendario mundial 2026",
-    "grupos mundial 2026",
-    "bracket mundial 2026",
-    "fixture mundial 2026",
-    "goleadores mundial 2026",
+    "quiniela liga mx",
+    "quiniela liga mx gratis",
+    "quiniela clausura 2027",
+    "quiniela con amigos",
+    "quiniela para la oficina",
+    "quiniela liguilla",
+    "pronósticos liga mx",
+    "calendario liga mx",
+    "tabla general liga mx",
   ],
-  authors: [{ name: "Quiniela Mundial" }],
-  creator: "Quiniela Mundial",
-  publisher: "Quiniela Mundial",
+  authors: [{ name: BRAND.name }],
+  creator: BRAND.name,
+  publisher: BRAND.name,
   formatDetection: { telephone: false, email: false, address: false },
-  alternates: {
-    canonical: "/",
-    types: {
-      "application/rss+xml": [
-        { url: "/feed.xml", title: "Quiniela Mundial · RSS" },
-      ],
-    },
-  },
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
-    locale: "es_ES",
+    locale: "es_MX",
     url: siteUrl,
-    siteName: "Quiniela Mundial",
-    title: "Quiniela Mundial 2026 · Predicciones, calendario y resultados",
-    description:
-      "Quiniela del Mundial 2026 para amigos, equipos y empresas. Calendario, grupos, bracket FIFA, goleadores y predicciones colaborativas.",
+    siteName: BRAND.name,
+    title: `${BRAND.name} · Quiniela Liga MX gratis con amigos`,
+    description: `${BRAND.tagline}. Ranking en vivo, marcadores en directo y quinielas para la oficina.`,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Quiniela Mundial 2026",
-    description:
-      "Predicciones del Mundial 2026 para amigos, equipos y empresas. Calendario, grupos, bracket y goleadores.",
+    title: BRAND.name,
+    description: BRAND.tagline,
   },
   robots: {
     index: true,

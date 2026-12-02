@@ -22,8 +22,8 @@ if (!comp || !seasonSeed) {
 
 const [c] = await db
   .insert(competitions)
-  .values({ slug: comp.slug, name: comp.name, shortName: comp.shortName, countryCode: comp.countryCode, defaultTz: comp.defaultTz, providerLeagueId: comp.providerLeagueId })
-  .onConflictDoUpdate({ target: competitions.slug, set: { name: comp.name, shortName: comp.shortName, defaultTz: comp.defaultTz, providerLeagueId: comp.providerLeagueId } })
+  .values({ slug: comp.slug, name: comp.name, shortName: comp.shortName, countryCode: comp.countryCode, defaultTz: comp.defaultTz, providerLeagueId: comp.providerLeagueId, enabled: comp.enabled })
+  .onConflictDoUpdate({ target: competitions.slug, set: { name: comp.name, shortName: comp.shortName, defaultTz: comp.defaultTz, providerLeagueId: comp.providerLeagueId, enabled: comp.enabled } })
   .returning();
 
 const [season] = await db

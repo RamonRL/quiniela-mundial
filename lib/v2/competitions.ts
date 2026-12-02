@@ -31,6 +31,8 @@ export type CompetitionSeed = {
   countryCode: string;
   defaultTz: string;
   providerLeagueId: number;
+  /** Solo tras verificar la cobertura en directo (docs/v2/PLAN.md). */
+  enabled: boolean;
   seasons: SeasonSeed[];
 };
 
@@ -42,6 +44,7 @@ export const COMPETITIONS: CompetitionSeed[] = [
     countryCode: "MX",
     defaultTz: "America/Mexico_City",
     providerLeagueId: 262,
+    enabled: true,
     seasons: [
       // Apertura 2026: para probar sync y UI con datos reales antes del Clausura.
       { slug: "apertura-2026", name: "Apertura 2026", providerSeason: 2026, providerRounds: ligaMxRules("Apertura") },

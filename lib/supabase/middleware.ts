@@ -104,9 +104,10 @@ export async function updateSession(
   // autenticados les redirigimos a /dashboard. Ese desvío vive ahora
   // aquí (antes lo hacía la propia página) para que la home ya no lea
   // cookies y quede preparada para cache estática.
-  const isPublic = PUBLIC_PATHS.some(
-    (p) => base === p || base.startsWith(`${p}/`),
-  );
+  const isPublic =
+    PUBLIC_PATHS.some((p) => base === p || base.startsWith(`${p}/`)) ||
+    // v2: páginas públicas por competición (/liga-mx/calendario, /liga-mx/tabla…)
+    /^\/[a-z0-9-]+\/(calendario|tabla)(\/|$)/.test(base);
   if (isPublic) return response;
 
   // Fast-path por presencia de cookie. Si no hay token de auth (Googlebot,

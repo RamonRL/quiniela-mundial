@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
+import { BRAND } from "@/lib/brand";
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "Quiniela Mundial";
+const APP_NAME = BRAND.name;
 
 /**
  * Web App Manifest. Habilita la instalación como PWA en Android (Chrome,
@@ -14,14 +15,14 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP_NAME,
     short_name: APP_NAME,
-    description: "Quiniela y seguimiento del Mundial 2026.",
+    description: BRAND.tagline,
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
     background_color: "#0e1014",
     theme_color: "#0e1014",
-    lang: "es",
+    lang: "es-MX",
     // Sizes coinciden con los archivos físicos en app/. Multi-purpose:
     // any (genérico) y maskable (Android adaptativo). favicon.ico va por
     // la convención de app/favicon.ico, no se declara aquí.
