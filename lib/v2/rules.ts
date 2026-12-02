@@ -1,0 +1,62 @@
+/**
+ * Reglas puras de quinielas v2 (sin BD): tiers, códigos y validación de
+ * pronósticos. Ver docs/v2/ADR-004 §5.
+ */
+import { randomBytes, randomInt } from "node:crypto";
+import type { Mode } from "@/lib/scoring/quiniela";
+
+export type Tier = "free" | "team-20" | "team-50" | "team-100" | "team-250" | "enterprise";
+
+export const TIER_MEMBER_LIMIT: Record<Tier, number | null> = {
+  free: 10,
+  "team-20": 20,
+  "team-50": 50,
+  "team-100": 100,
+  "team-250": 250,
+  enterprise: null,
+};
+
+const TIER_ORDER: Tier[] = ["free", "team-20", "team-50", "team-100", "team-250", "enterprise"];
+
+/** Tier efectivo = el mayor de los entitlements activos. */
+export function effectiveTier(active: Tier[]): Tier {
+  return active.reduce<Tier>((best, t) => (TIER_ORDER.indexOf(t) > TIER_ORDER.indexOf(best) ? t : best), "free");
+}
+
+/** Sin caracteres ambiguos (0/O, 1/I/L) para dictarlo en voz alta. */
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const JOIN_CODE_LENGTH = 6;
+
+export function newJoinCode(): string {
+  return Array.from({ length: JOIN_CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
+}
+
+export const newInviteToken = () => randomBytes(16).toString("base64url");
+
+export function normalizeJoinCode(input: string): string | null {
+  const code = input.trim().toUpperCase().replace(/[\s-]/g, "");
+  return code.length === JOIN_CODE_LENGTH && [...code].every((c) => CODE_ALPHABET.includes(c)) ? code : null;
+}
+
+export type PickInput = { matchId: number; home?: number | null; away?: number | null; outcome?: string | null };
+export type ValidPick = { matchId: number; homeScore: number | null; awayScore: number | null; outcome: "H" | "D" | "A" | null };
+
+/** Valida un pronóstico según el modo de la quiniela. `null` = inválido. */
+export function validatePick(mode: Mode, p: PickInput): ValidPick | null {
+  if (!Number.isInteger(p.matchId) || p.matchId <= 0) return null;
+  if (mode === "solo_ganador") {
+    return p.outcome === "H" || p.outcome === "D" || p.outcome === "A"
+      ? { matchId: p.matchId, homeScore: null, awayScore: null, outcome: p.outcome }
+      : null;
+  }
+  const ok = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 30;
+  return ok(p.home) && ok(p.away) ? { matchId: p.matchId, homeScore: p.home!, awayScore: p.away!, outcome: null } : null;
+}
+
+/**
+ * Textos de usuario visibles (nombre, anuncio): QuiniFut no permite premios ni
+ * dinero (docs/v2/PUBLICIDAD.md). Devuelve true si hay que rechazarlo.
+ */
+const MONEY_OR_PRIZE =
+  /(\$|€|£|\bmxn\b|\busd\b|\beur(os?)?\b|\bpesos?\b|\bd[oó]lares?\b|premio|\bvales?\b|\bbote\b|\bpozo\b|apuest|apost|\bcuota|\bmomio|casino|loter[ií]a|jackpot|dinero)/i;
+export const containsMoneyOrPrize = (text: string) => MONEY_OR_PRIZE.test(text.normalize("NFC"));
