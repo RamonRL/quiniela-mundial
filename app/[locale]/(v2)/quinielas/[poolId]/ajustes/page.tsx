@@ -10,6 +10,7 @@ import { canUse, type Feature } from "@/lib/v2/rules";
 import {
   addDepartmentAction,
   announcementAction,
+  brandLogoAction,
   assignDepartmentAction,
   deleteDepartmentAction,
   removeMemberAction,
@@ -62,6 +63,31 @@ export default async function AjustesPage({ params }: { params: Promise<{ poolId
             </SettingsForm>
           ) : (
             <Locked poolId={id} feature="announcement" />
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>Logo de tu empresa</CardTitle></CardHeader>
+        <CardContent className="grid gap-3">
+          {canUse(tier, "branding") ? (
+            <>
+              {pool.brandLogoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={pool.brandLogoUrl} alt="Logo actual" className="h-12 w-auto self-start rounded bg-[var(--color-surface-2)] p-1" />
+              )}
+              <p className="text-xs text-[var(--color-muted-foreground)]">Sustituye el logo de QuiniFut para los miembros de esta quiniela. PNG, JPG o WebP, máx. 1 MB; mejor horizontal y con fondo transparente.</p>
+              <SettingsForm action={brandLogoAction} poolId={id} submit="Subir logo" inline>
+                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" required className="text-sm" />
+              </SettingsForm>
+              {pool.brandLogoUrl && (
+                <SettingsForm action={brandLogoAction} poolId={id} submit="Quitar logo" variant="outline" inline>
+                  <input type="hidden" name="remove" value="1" />
+                </SettingsForm>
+              )}
+            </>
+          ) : (
+            <Locked poolId={id} feature="branding" />
           )}
         </CardContent>
       </Card>

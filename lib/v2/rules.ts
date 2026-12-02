@@ -103,3 +103,12 @@ const FEATURE_MIN_TIER: Record<Feature, Tier> = {
 export function canUse(tier: Tier, feature: Feature): boolean {
   return TIER_ORDER.indexOf(tier) >= TIER_ORDER.indexOf(FEATURE_MIN_TIER[feature]);
 }
+
+/** Tipo real de una imagen por sus primeros bytes (no fiarse del navegador). */
+export function sniffImage(bytes: Uint8Array): "png" | "jpeg" | "webp" | null {
+  const b = (i: number) => bytes[i];
+  if (b(0) === 0x89 && b(1) === 0x50 && b(2) === 0x4e && b(3) === 0x47) return "png";
+  if (b(0) === 0xff && b(1) === 0xd8 && b(2) === 0xff) return "jpeg";
+  if (String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP") return "webp";
+  return null;
+}

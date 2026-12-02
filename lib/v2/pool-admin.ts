@@ -8,7 +8,8 @@ import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { poolDepartments, poolLeaderboard, poolMembers, pools } from "@/lib/db/schema-v2";
 import { getPoolForMember } from "./pools";
-import { canUse, containsMoneyOrPrize, type Feature } from "./rules";
+import { canUse, containsMoneyOrPrize, sniffImage, type Feature } from "./rules";
+import { deleteImage, uploadImage } from "@/lib/storage";
 import { rebuildLeaderboards } from "./scoring";
 
 export type AdminError = "forbidden" | "plan" | "invalid" | "money_or_prize" | "not_found";
@@ -120,4 +121,25 @@ export function departmentRanking(poolId: number) {
     .where(eq(poolDepartments.poolId, poolId))
     .groupBy(poolDepartments.id)
     .orderBy(sql`4 desc`); // 4 = avg (Drizzle no aliasa los campos calculados)
+}
+
+const MAX_LOGO_BYTES = 1024 * 1024;
+
+/** Logo de empresa (Pase 100): sustituye el logo de QuiniFut para los miembros. */
+export async function setBrandLogo(userId: string, poolId: number, file: File | null): Promise<Result> {
+  const m = await managed(userId, poolId, "branding");
+  if ("error" in m) return { ok: false, error: m.error };
+  if (!file) {
+    await db.update(pools).set({ brandLogoUrl: null }).where(eq(pools.id, poolId));
+    for (const ext of ["png", "jpeg", "webp"]) await deleteImage({ kind: "pool", path: `${poolId}-brand.${ext}` }).catch(() => {});
+    return { ok: true };
+  }
+  if (file.size === 0 || file.size > MAX_LOGO_BYTES) return { ok: false, error: "invalid" };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const kind = sniffImage(bytes);
+  if (!kind) return { ok: false, error: "invalid" };
+  const url = await uploadImage({ kind: "pool", path: `${poolId}-brand.${kind}`, file: new File([bytes], `brand.${kind}`, { type: `image/${kind}` }) });
+  // URL versionada: el path no cambia al re-subir; sin esto CDN y navegador servirían la anterior.
+  await db.update(pools).set({ brandLogoUrl: `${url}?v=${Date.now()}` }).where(eq(pools.id, poolId));
+  return { ok: true };
 }

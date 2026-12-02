@@ -7,7 +7,16 @@ import { BrandWordmark } from "@/components/brand/brand-wordmark";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
-type PoolLite = { id: number; name: string };
+type PoolLite = { id: number; name: string; brandLogoUrl?: string | null };
+
+/** Logo de la quiniela activa (Pase 100) o el de QuiniFut. */
+function BrandSlot({ pool, className }: { pool: PoolLite | null; className: string }) {
+  if (pool?.brandLogoUrl) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={pool.brandLogoUrl} alt={pool.name} className={cn("w-auto max-w-full object-contain", className)} />;
+  }
+  return <Wordmark priority className={className} />;
+}
 
 /** Logo horizontal de QuiniFut (variante clara/oscura por CSS). Altura por `className`. */
 export function Wordmark({ className, priority }: { className?: string; priority?: boolean }) {
@@ -46,7 +55,7 @@ export function V2Shell({ pools, children }: { pools: PoolLite[]; children: Reac
         <div className="sticky top-0 flex h-dvh flex-col">
           <div className="border-b border-[var(--color-border)] px-5 py-6">
             <Link href="/quinielas" className="block transition-opacity hover:opacity-80">
-              <Wordmark priority className="h-11" />
+              <BrandSlot pool={pool} className="h-11" />
             </Link>
             {pool && <p className="mt-2 truncate text-sm text-[var(--color-muted-foreground)]">{pool.name}</p>}
           </div>
@@ -79,7 +88,7 @@ export function V2Shell({ pools, children }: { pools: PoolLite[]; children: Reac
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-bg)]/90 px-4 backdrop-blur lg:hidden">
-          <Link href="/quinielas"><Wordmark priority className="h-7" /></Link>
+          <Link href="/quinielas"><BrandSlot pool={pool} className="h-7" /></Link>
           {pool && <span className="max-w-[55%] truncate text-xs text-[var(--color-muted-foreground)]">{pool.name}</span>}
         </header>
         <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-28 pt-6 lg:pb-10">{children}</main>

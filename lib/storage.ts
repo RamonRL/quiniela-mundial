@@ -7,6 +7,7 @@ const BUCKET_BY_KIND = {
   news: "news",
   league: "leagues",
   sponsor: "sponsors",
+  pool: "pools", // v2: logos de quinielas (Pase 100)
 } as const;
 
 export type StorageKind = keyof typeof BUCKET_BY_KIND;

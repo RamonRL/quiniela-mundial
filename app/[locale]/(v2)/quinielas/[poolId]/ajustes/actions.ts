@@ -9,6 +9,7 @@ import {
   removeMember,
   renamePool,
   setAnnouncement,
+  setBrandLogo,
   type AdminError,
 } from "@/lib/v2/pool-admin";
 
@@ -17,7 +18,7 @@ export type SettingsState = { error?: string; ok?: boolean };
 const MSG: Record<AdminError, string> = {
   forbidden: "Solo quien administra la quiniela puede hacer esto.",
   plan: "Tu plan no incluye esta función. Amplía la quiniela para usarla.",
-  invalid: "Revisa el texto (longitud no válida).",
+  invalid: "Revisa el dato: longitud no válida o imagen no admitida (PNG, JPG o WebP de hasta 1 MB).",
   money_or_prize: "QuiniFut no permite premios ni dinero en las quinielas.",
   not_found: "No encontrado.",
 };
@@ -42,3 +43,8 @@ export const deleteDepartmentAction = async (_: SettingsState, f: FormData) =>
 export const assignDepartmentAction = async (_: SettingsState, f: FormData) =>
   run(n(f, "poolId"), (u) => assignDepartment(u, n(f, "poolId"), s(f, "memberId"), f.get("departmentId") ? n(f, "departmentId") : null));
 export const removeMemberAction = async (_: SettingsState, f: FormData) => run(n(f, "poolId"), (u) => removeMember(u, n(f, "poolId"), s(f, "memberId")));
+export const brandLogoAction = async (_: SettingsState, f: FormData) => {
+  const file = f.get("logo");
+  const remove = f.get("remove") === "1";
+  return run(n(f, "poolId"), (u) => setBrandLogo(u, n(f, "poolId"), remove ? null : file instanceof File && file.size > 0 ? file : new File([], "")));
+};

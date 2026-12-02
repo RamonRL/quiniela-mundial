@@ -31,5 +31,5 @@ export default async function V2Layout({ children }: { children: React.ReactNode
   }
 
   const pools = await myPools(me.id);
-  return <V2Shell pools={pools.map((p) => ({ id: p.id, name: p.name }))}>{children}</V2Shell>;
+  return <V2Shell pools={pools.map((p) => ({ id: p.id, name: p.name, brandLogoUrl: p.brandLogoUrl }))}>{children}</V2Shell>;
 }

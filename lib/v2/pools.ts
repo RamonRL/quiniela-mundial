@@ -81,6 +81,7 @@ export async function myPools(userId: string) {
       id: pools.id,
       name: pools.name,
       mode: pools.mode,
+      brandLogoUrl: pools.brandLogoUrl,
       role: poolMembers.role,
       seasonName: seasons.name,
       competitionName: competitions.name,
