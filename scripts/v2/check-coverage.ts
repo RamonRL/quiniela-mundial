@@ -1,3 +1,4 @@
+export {};
 /**
  * Fase 0 · Verifica la cobertura de API-Football para las ligas de la v2.
  * Solo lectura (≈ 4 llamadas por país). Uso:
