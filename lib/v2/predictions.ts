@@ -7,7 +7,6 @@ import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { matches, predictions, rounds, teams } from "@/lib/db/schema-v2";
-import type { Mode } from "@/lib/scoring/quiniela";
 import { validatePick, type PickInput } from "./rules";
 
 const home = alias(teams, "home");
@@ -71,38 +70,39 @@ export function deadlines(list: { id: number; kickoffAt: Date }[], deadlineMode:
 }
 
 /**
- * Guarda los pronósticos de una jornada en bloque. Idempotente (upsert).
- * Los partidos ya cerrados o de otra temporada se descartan en SQL.
+ * Guarda los pronósticos de una jornada en bloque con UNA sola sentencia
+ * (camino caliente del cierre de jornada, ADR-001 §3.4). Dentro del INSERT se
+ * comprueban: membresía, usuario no baneado, temporada de la quiniela, forma
+ * del pronóstico según el modo y el cierre (por partido o por jornada). Lo que
+ * no cumple se descarta. Idempotente (upsert): el cliente puede reintentar.
  */
-export async function savePicks(
-  pool: { id: number; seasonId: number; mode: Mode; deadlineMode: "per_match" | "per_round" },
-  userId: string,
-  input: PickInput[],
-): Promise<{ saved: number; rejected: number }> {
-  const valid = input.map((p) => validatePick(pool.mode, p)).filter((p) => p != null);
+export async function savePicks(poolId: number, userId: string, input: PickInput[]): Promise<{ saved: number; rejected: number }> {
+  // Forma básica en JS; el modo de la quiniela se aplica en SQL.
+  const valid = input.flatMap((p) => validatePick("marcador", p) ?? validatePick("solo_ganador", p) ?? []);
   if (!valid.length) return { saved: 0, rejected: input.length };
 
   const values = sql.join(
     valid.map((p) => sql`(${p.matchId}::int, ${p.homeScore}::smallint, ${p.awayScore}::smallint, ${p.outcome}::char(1))`),
     sql`, `,
   );
-  const closesAt =
-    pool.deadlineMode === "per_round"
-      ? sql`(select min(x.kickoff_at) from app.matches x where x.round_id = m.round_id)`
-      : sql`m.kickoff_at`;
   const rows = await db.execute<{ match_id: number }>(sql`
     insert into app.predictions (pool_id, user_id, match_id, home_score, away_score, outcome, updated_at)
-    select ${pool.id}, ${userId}::uuid, v.match_id, v.h, v.a, v.o, now()
+    select p.id, ${userId}::uuid, v.match_id, v.h, v.a, v.o, now()
     from (values ${values}) as v(match_id, h, a, o)
-    join app.matches m on m.id = v.match_id and m.season_id = ${pool.seasonId}
-    where ${closesAt} > now()
+    join app.pools p on p.id = ${poolId}
+    join app.pool_members pm on pm.pool_id = p.id and pm.user_id = ${userId}::uuid
+    join public.profiles pr on pr.id = ${userId}::uuid and pr.banned_at is null
+    join app.matches m on m.id = v.match_id and m.season_id = p.season_id
+    where ((p.mode = 'marcador' and v.o is null) or (p.mode = 'solo_ganador' and v.o is not null))
+      and case when p.deadline_mode = 'per_round'
+            then (select min(x.kickoff_at) from app.matches x where x.round_id = m.round_id)
+            else m.kickoff_at end > now()
     on conflict (pool_id, user_id, match_id) do update
       set home_score = excluded.home_score, away_score = excluded.away_score,
           outcome = excluded.outcome, updated_at = now()
     returning match_id
   `);
-  const saved = rows.length;
-  return { saved, rejected: input.length - saved };
+  return { saved: rows.length, rejected: input.length - rows.length };
 }
 
 /**

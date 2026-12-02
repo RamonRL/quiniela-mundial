@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/guards";
 import { rateLimit } from "@/lib/ratelimit";
-import { createPool, getPoolForMember, joinPool, type PoolError } from "@/lib/v2/pools";
+import { createPool, joinPool, type PoolError } from "@/lib/v2/pools";
 import { savePicks } from "@/lib/v2/predictions";
 import type { PickInput } from "@/lib/v2/rules";
 
@@ -46,9 +46,7 @@ export async function joinPoolAction(_: ActionState, form: FormData): Promise<Ac
 export async function savePicksAction(poolId: number, picks: PickInput[]): Promise<ActionState> {
   const me = await requireUser();
   if (!(await rateLimit(`v2:picks:${me.id}`, 60, 60_000)).ok) return { error: ERRORS.rate_limited };
-  const p = await getPoolForMember(me.id, poolId);
-  if (!p) return { error: ERRORS.not_found };
-  const r = await savePicks(p.pool, me.id, picks.slice(0, 50));
+  const r = await savePicks(poolId, me.id, picks.slice(0, 50));
   revalidatePath(`/quinielas/${poolId}`);
   if (r.saved === 0 && r.rejected > 0) return { error: "Esos partidos ya están cerrados." };
   return { message: r.rejected ? `Guardados ${r.saved}. ${r.rejected} ya estaban cerrados.` : `Guardados ${r.saved} pronósticos.` };
