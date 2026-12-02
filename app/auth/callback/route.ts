@@ -5,7 +5,7 @@ import { resolvePostSignInRedirect } from "@/lib/auth/post-signin";
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const next = url.searchParams.get("next") ?? "/dashboard";
+  const next = url.searchParams.get("next") ?? "/quinielas";
 
   if (!code) {
     return NextResponse.redirect(new URL(`/auth/error?reason=missing_code`, request.url));

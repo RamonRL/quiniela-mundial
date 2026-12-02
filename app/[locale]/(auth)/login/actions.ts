@@ -23,7 +23,7 @@ async function getOrigin() {
 export async function signInWithGoogle(formData: FormData) {
   const supabase = await createSupabaseServerClient();
   const origin = await getOrigin();
-  const next = formData.get("next")?.toString() ?? "/dashboard";
+  const next = formData.get("next")?.toString() ?? "/quinielas";
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
@@ -144,7 +144,7 @@ export async function verifyEmailOtp(
   }
   const email = emailParsed.data;
   const token = tokenParsed.data;
-  const next = formData.get("next")?.toString() ?? "/dashboard";
+  const next = formData.get("next")?.toString() ?? "/quinielas";
 
   // Anti-fuerza-bruta: máx. 10 intentos de verificación por email cada
   // 15 min. Supabase invalida el OTP tras varios fallos, esto frena pruebas

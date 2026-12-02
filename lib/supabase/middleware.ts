@@ -62,6 +62,8 @@ const PUBLIC_PATHS = [
   "/partido",
   "/noticias",
   "/faq",
+  // v2: landing de campaña (docs/v2/SEO.md).
+  "/quiniela-liga-mx",
   "/contacto",
   "/precios",
   "/puntuacion",
@@ -179,7 +181,7 @@ export async function updateSession(
   if (base === "/") {
     if (user) {
       return NextResponse.redirect(
-        new URL(withLocale(locale, "/dashboard"), request.url),
+        new URL(withLocale(locale, "/quinielas"), request.url),
       );
     }
     return response;

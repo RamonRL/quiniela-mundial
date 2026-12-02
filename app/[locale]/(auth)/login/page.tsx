@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { BrandWordmark } from "@/components/brand/brand-wordmark";
+import { Wordmark } from "@/components/v2/shell";
 import { LoginForm } from "./login-form";
+import { safeNext } from "@/lib/auth/post-signin";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("login");
@@ -16,8 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: { index: false, follow: false },
   };
 }
-
-const KICKOFF = process.env.NEXT_PUBLIC_TOURNAMENT_KICKOFF_AT ?? "2026-06-11T19:00:00Z";
 
 export default async function LoginPage({
   searchParams,
@@ -30,13 +28,8 @@ export default async function LoginPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (user && !params.reason) redirect(params.next ?? "/dashboard");
+  if (user && !params.reason) redirect(safeNext(params.next));
 
-  const kickoff = new Date(KICKOFF);
-  const daysLeft = Math.max(
-    0,
-    Math.ceil((kickoff.getTime() - Date.now()) / (1000 * 60 * 60 * 24)),
-  );
 
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[var(--color-bg)]">
@@ -64,48 +57,10 @@ export default async function LoginPage({
       />
 
       <div className="relative mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-6 py-8 sm:px-10 sm:py-12 lg:px-12 lg:py-16">
-        {/* Header — 3 columnas en desktop, stack en mobile.
-            Mismo patrón que el onboarding. */}
-        <header className="mb-12 flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          {/* Quiniela Mundial — clic devuelve al landing público. */}
-          <div className="flex w-full items-center justify-center sm:w-auto sm:order-1 sm:justify-start">
-            <Link
-              href="/"
-              aria-label={t("backToHome")}
-              className="block transition-opacity hover:opacity-80"
-            >
-              <BrandWordmark priority className="h-12 w-auto sm:h-14" />
-            </Link>
-          </div>
-
-          {/* FWC26 mark */}
-          <div className="flex flex-col items-center gap-1.5 sm:order-2">
-            <Image
-              src="/fwc26.png"
-              alt={t("worldCupAlt")}
-              width={1500}
-              height={1500}
-              priority
-              className="h-12 w-auto sm:h-14"
-            />
-            <p className="font-mono text-[0.55rem] uppercase tracking-[0.32em] text-[var(--color-muted-foreground)] sm:text-[0.6rem]">
-              {t("worldCupCaption")}
-            </p>
-          </div>
-
-          {/* Counter */}
-          <div className="hidden items-center gap-2 sm:order-3 sm:flex">
-            <span className="relative flex size-2">
-              <span
-                aria-hidden
-                className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--color-arena)] opacity-70"
-              />
-              <span className="relative inline-flex size-2 rounded-full bg-[var(--color-arena)]" />
-            </span>
-            <p className="font-mono text-[0.6rem] uppercase tracking-[0.32em] text-[var(--color-muted-foreground)]">
-              {t("countdown", { days: daysLeft.toString().padStart(2, "0") })}
-            </p>
-          </div>
+        <header className="mb-12 flex justify-center">
+          <Link href="/" aria-label={t("backToHome")} className="block transition-opacity hover:opacity-80">
+            <Wordmark className="text-5xl" />
+          </Link>
         </header>
 
         {/* Cuerpo centrado */}
@@ -141,19 +96,6 @@ export default async function LoginPage({
           </div>
         </main>
 
-        {/* Footer mobile — counter abajo cuando no cabe arriba */}
-        <footer className="mt-8 flex items-center justify-center gap-2 sm:hidden">
-          <span className="relative flex size-2">
-            <span
-              aria-hidden
-              className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--color-arena)] opacity-70"
-            />
-            <span className="relative inline-flex size-2 rounded-full bg-[var(--color-arena)]" />
-          </span>
-          <p className="font-mono text-[0.6rem] uppercase tracking-[0.32em] text-[var(--color-muted-foreground)]">
-            T-{daysLeft.toString().padStart(2, "0")} días al kickoff
-          </p>
-        </footer>
       </div>
     </div>
   );
