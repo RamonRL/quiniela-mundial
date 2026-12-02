@@ -6,6 +6,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Quiniela del Mundial 2026 — a private World Cup prediction game for a friend group. Users make predictions across six categories; the scoring engine awards points as real match results come in.
 
+## v2 (QuiniFut) — branch `v2`, in progress
+
+The repo is being turned into **QuiniFut** (Liga MX + Centroamérica). Plan and decisions: `docs/v2/PLAN.md` and ADRs in `docs/v2/`; status in `PROGRESS.md`. The v1 code below still exists and is removed progressively. v1 is archived at tag `mundial-2026`.
+
+- **Schema**: v2 tables live in the Postgres schema `app` (`lib/db/schema-v2.ts`). `lib/db/schema.ts` (v1, `public`) stays declared so drizzle-kit never generates DROPs. Use `pnpm db:generate` + `pnpm db:migrate` (never `db:push`: production is shared with the v1 archive). Check every generated migration has no DROP/ALTER on `public`.
+- **Environments**: `.env.local` points to **staging** (`quinifut-staging`). Never point local at production (`.env.prod.backup`). Vercel preview vars for branch `v2` → staging + Paddle sandbox; production-only vars are not exposed to previews.
+- **Domain code**: `lib/v2/` (pools, predictions, sync, scoring persistence, provider mapping, R2 publishing). Pure logic has Vitest tests and must not import `@/lib/db`.
+- **Scoring**: `lib/scoring/quiniela.ts` (fixed rules, 90' score). Same function runs on server (ledger) and client (provisional points).
+- **Live data**: never `router.refresh()` per event. The sync publishes JSON to R2 (`data-staging.quinifut.com` / `data.quinifut.com`, cached by Cloudflare); clients poll it.
+- **Scripts**: `pnpm db:v2:seed-season <comp> <season>`, `pnpm db:v2:sync [--once|--until ISO]`, `scripts/v2/check-coverage.ts`.
+- **Content rule**: no betting/prize vocabulary anywhere (`docs/v2/PUBLICIDAD.md`); user texts go through `containsMoneyOrPrize`.
+- **Drizzle raw SQL gotcha**: don't pass `Date` objects inside raw `sql\`\`` templates (postgres.js fails); use column operators (`gte`, `lte`) or `.toISOString()`.
+
 ## Commands
 
 ```bash
