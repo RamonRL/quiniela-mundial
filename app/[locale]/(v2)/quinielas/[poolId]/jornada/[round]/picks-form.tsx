@@ -22,7 +22,35 @@ export type MatchRow = {
   homeColor: string;
   awayColor: string;
   pick: { home: number | null; away: number | null; outcome: Outcome | null } | null;
+  /** Pronósticos del resto del grupo (solo llegan si el partido ya cerró). */
+  others: { name: string; home: number | null; away: number | null; outcome: Outcome | null }[];
 };
+
+const OUTCOME_LABEL = { H: "Local", D: "Empate", A: "Visitante" } as const;
+
+function OthersPicks({ row, mode }: { row: MatchRow; mode: Mode }) {
+  if (!row.others.length) return null;
+  const withPts = row.others
+    .map((o) => {
+      const pick = o.outcome ? { outcome: o.outcome } : o.home != null && o.away != null ? { home: o.home, away: o.away } : null;
+      const pts = pick && row.score ? (scorePick(mode, pick, row.score)?.points ?? 0) : null;
+      return { ...o, pts, label: o.outcome ? OUTCOME_LABEL[o.outcome] : `${o.home} - ${o.away}` };
+    })
+    .sort((a, b) => (b.pts ?? 0) - (a.pts ?? 0) || a.name.localeCompare(b.name));
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer text-[var(--color-muted-foreground)]">Pronósticos del grupo ({row.others.length})</summary>
+      <ul className="mt-2 grid gap-1">
+        {withPts.map((o) => (
+          <li key={`${o.name}-${o.label}`} className="flex justify-between gap-2">
+            <span className="truncate">{o.name}</span>
+            <span className="tabular-nums">{o.label}{o.pts != null && <b className="ml-2">+{o.pts}</b>}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
 type Draft = { home: number; away: number; outcome: Outcome | null; touched: boolean };
 
@@ -151,6 +179,7 @@ export function PicksForm({ poolId, mode, tz, rows: initialRows, liveUrl }: { po
                 {pts != null && <span className="ml-2 rounded-full bg-[var(--color-surface-2)] px-2 py-0.5 text-xs">{r.status === "live" ? "provisional " : ""}+{pts} pts</span>}
               </p>
             )}
+            {!open && <OthersPicks row={r} mode={mode} />}
           </div>
         );
       })}

@@ -5,6 +5,7 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/lib/db";
+import { profiles } from "@/lib/db/schema";
 import { matches, predictions, rounds, teams } from "@/lib/db/schema-v2";
 import type { Mode } from "@/lib/scoring/quiniela";
 import { validatePick, type PickInput } from "./rules";
@@ -102,4 +103,24 @@ export async function savePicks(
   `);
   const saved = rows.length;
   return { saved, rejected: input.length - saved };
+}
+
+/**
+ * Pronósticos de TODOS los miembros, solo de partidos ya cerrados (la página
+ * calcula cuáles con `deadlines`). Nunca se envían los de partidos abiertos.
+ */
+export async function closedPicksOfPool(poolId: number, closedMatchIds: number[]) {
+  if (!closedMatchIds.length) return [];
+  return db
+    .select({
+      matchId: predictions.matchId,
+      userId: predictions.userId,
+      nickname: profiles.nickname,
+      homeScore: predictions.homeScore,
+      awayScore: predictions.awayScore,
+      outcome: predictions.outcome,
+    })
+    .from(predictions)
+    .innerJoin(profiles, eq(profiles.id, predictions.userId))
+    .where(and(eq(predictions.poolId, poolId), inArray(predictions.matchId, closedMatchIds)));
 }

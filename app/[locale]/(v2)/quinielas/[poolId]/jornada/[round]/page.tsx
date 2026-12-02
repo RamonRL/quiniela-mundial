@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/guards";
 import { getPoolForMember } from "@/lib/v2/pools";
-import { deadlines, myPicks, roundMatches, seasonRounds } from "@/lib/v2/predictions";
+import { closedPicksOfPool, deadlines, myPicks, roundMatches, seasonRounds } from "@/lib/v2/predictions";
 import { PicksForm, type MatchRow } from "./picks-form";
 
 export const metadata = { robots: { index: false } };
@@ -19,6 +19,10 @@ export default async function RoundPage({ params }: { params: Promise<{ poolId: 
   const picks = await myPicks(pool.id, me.id, matches.map((m) => m.id));
   const closes = deadlines(matches, pool.deadlineMode);
   const byMatch = new Map(picks.map((p) => [p.matchId, p]));
+  // Regla de visibilidad: los pronósticos ajenos solo de partidos ya cerrados.
+  const now = Date.now();
+  const closedIds = matches.filter((m) => closes.get(m.id)!.getTime() <= now).map((m) => m.id);
+  const others = await closedPicksOfPool(pool.id, closedIds);
 
   const idx = rounds.findIndex((r) => r.slug === round);
   const prev = rounds[idx - 1];
@@ -40,6 +44,9 @@ export default async function RoundPage({ params }: { params: Promise<{ poolId: 
       homeColor: m.home?.color ?? "#64748b",
       awayColor: m.away?.color ?? "#64748b",
       pick: p ? { home: p.homeScore, away: p.awayScore, outcome: p.outcome as "H" | "D" | "A" | null } : null,
+      others: others
+        .filter((o) => o.matchId === m.id && o.userId !== me.id)
+        .map((o) => ({ name: o.nickname ?? "?", home: o.homeScore, away: o.awayScore, outcome: o.outcome as "H" | "D" | "A" | null })),
     };
   });
 
