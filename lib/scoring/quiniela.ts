@@ -48,3 +48,19 @@ export function scorePick(mode: Mode, pick: Pick, result: Score): Scored | null 
           : null;
   return tier ? { points: POINTS[tier], tier, exact } : null;
 }
+
+export type PredRow = { poolId: number; userId: string; mode: Mode; homeScore: number | null; awayScore: number | null; outcome: string | null };
+
+/** Filas de ledger de un partido finalizado. Puro (testeado). */
+export function ledgerRows(matchId: number, result: { home: number; away: number }, preds: PredRow[]) {
+  return preds.flatMap((p) => {
+    const pick =
+      p.outcome != null
+        ? { outcome: p.outcome as Outcome }
+        : p.homeScore != null && p.awayScore != null
+          ? { home: p.homeScore, away: p.awayScore }
+          : null;
+    const scored = pick && scorePick(p.mode, pick, result);
+    return scored ? [{ poolId: p.poolId, userId: p.userId, matchId, points: scored.points, tier: scored.tier, exact: scored.exact }] : [];
+  });
+}
