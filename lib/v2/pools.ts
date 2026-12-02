@@ -138,3 +138,23 @@ export function openSeasons() {
     .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
     .where(inArray(seasons.status, ["upcoming", "active"]));
 }
+
+/** Vista previa de una invitación (sin unirse). */
+export async function findPoolByCode(codeOrToken: string, userId: string) {
+  const code = normalizeJoinCode(codeOrToken);
+  const [row] = await db
+    .select({
+      id: pools.id,
+      name: pools.name,
+      mode: pools.mode,
+      seasonName: seasons.name,
+      competitionName: competitions.name,
+      members: sql<number>`(select count(*)::int from app.pool_members x where x.pool_id = ${pools.id})`,
+      isMember: sql<boolean>`exists (select 1 from app.pool_members x where x.pool_id = ${pools.id} and x.user_id = ${userId}::uuid)`,
+    })
+    .from(pools)
+    .innerJoin(seasons, eq(seasons.id, pools.seasonId))
+    .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
+    .where(code ? or(eq(pools.joinCode, code), eq(pools.inviteToken, codeOrToken)) : eq(pools.inviteToken, codeOrToken.trim()));
+  return row ?? null;
+}
