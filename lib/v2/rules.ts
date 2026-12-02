@@ -87,3 +87,19 @@ export function entitlementFromTxn(txn: PaddleTxn): EntitlementRow | null {
   if (!tier) return null;
   return { poolId, userId: typeof cd.userId === "string" ? cd.userId : null, tier, externalId: txn.id };
 }
+
+// ───────────── Funciones por plan (página /plan, ADR-004 §5) ─────────────
+
+export type Feature = "no_ads" | "departments" | "announcement" | "csv_export" | "branding";
+
+const FEATURE_MIN_TIER: Record<Feature, Tier> = {
+  no_ads: "team-20",
+  departments: "team-50",
+  announcement: "team-50",
+  csv_export: "team-50",
+  branding: "team-100",
+};
+
+export function canUse(tier: Tier, feature: Feature): boolean {
+  return TIER_ORDER.indexOf(tier) >= TIER_ORDER.indexOf(FEATURE_MIN_TIER[feature]);
+}

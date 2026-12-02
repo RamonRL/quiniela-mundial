@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/auth/guards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getPoolForMember, poolRanking } from "@/lib/v2/pools";
+import { departmentRanking } from "@/lib/v2/pool-admin";
+import { canUse } from "@/lib/v2/rules";
 import { currentRound, seasonRounds } from "@/lib/v2/predictions";
 import { InviteBox } from "./invite-box";
 
@@ -15,9 +17,10 @@ export default async function PoolPage({ params }: { params: Promise<{ poolId: s
   const poolId = Number((await params).poolId);
   const data = Number.isInteger(poolId) ? await getPoolForMember(me.id, poolId) : null;
   if (!data) notFound();
-  const { pool, season, competition, memberLimit, role } = data;
+  const { pool, season, competition, memberLimit, role, tier } = data;
 
-  const [ranking, rounds] = await Promise.all([poolRanking(pool.id), seasonRounds(season.id)]);
+  const showDepts = canUse(tier, "departments");
+  const [ranking, rounds, depts] = await Promise.all([poolRanking(pool.id), seasonRounds(season.id), showDepts ? departmentRanking(pool.id) : []]);
   const round = currentRound(rounds);
   const host = (await headers()).get("host") ?? "quinifut.com";
   const inviteUrl = `${host.startsWith("localhost") ? "http" : "https"}://${host}/i/${pool.joinCode}`;
@@ -31,10 +34,19 @@ export default async function PoolPage({ params }: { params: Promise<{ poolId: s
           {competition.name} · {season.name} · {pool.mode === "marcador" ? "Marcador" : "Solo ganador"} · {ranking.length}
           {memberLimit ? `/${memberLimit}` : ""} miembros
           {(role === "owner" || role === "admin") && (
-            <> · <Link className="underline" href={`/quinielas/${pool.id}/plan`}>Ampliar</Link></>
+            <>
+              {" · "}<Link className="underline" href={`/quinielas/${pool.id}/ajustes`}>Ajustes</Link>
+              {" · "}<Link className="underline" href={`/quinielas/${pool.id}/plan`}>Ampliar</Link>
+            </>
           )}
         </p>
       </div>
+
+      {canUse(tier, "announcement") && pool.announcement && (
+        <p className="whitespace-pre-line rounded-lg border border-[var(--color-arena)]/40 bg-[color-mix(in_oklch,var(--color-arena)_6%,transparent)] px-4 py-3 text-sm">
+          {pool.announcement}
+        </p>
+      )}
 
       {round && (
         <Button asChild size="lg">
@@ -63,6 +75,23 @@ export default async function PoolPage({ params }: { params: Promise<{ poolId: s
           </ol>
         </CardContent>
       </Card>
+
+      {depts.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle>Departamentos</CardTitle></CardHeader>
+          <CardContent>
+            <p className="mb-2 text-xs text-[var(--color-muted-foreground)]">Media de puntos de sus miembros activos.</p>
+            <ol className="grid gap-1">
+              {depts.map((d, i) => (
+                <li key={d.departmentId} className="flex justify-between rounded-md px-3 py-1.5 text-sm">
+                  <span>{i + 1}. {d.name} <span className="text-xs text-[var(--color-muted-foreground)]">({d.members})</span></span>
+                  <b className="tabular-nums">{d.avg} pts</b>
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+      )}
 
       <InviteBox code={pool.joinCode} url={inviteUrl} />
     </div>

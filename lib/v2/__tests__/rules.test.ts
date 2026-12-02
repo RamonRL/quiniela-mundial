@@ -49,3 +49,16 @@ describe("containsMoneyOrPrize (casos reales de la auditoría)", () => {
   it("falso positivo asumido: 'vale' como verbo se rechaza (el usuario reformula)", () =>
     expect(containsMoneyOrPrize("Grupo Vale la pena")).toBe(true));
 });
+
+describe("canUse (funciones por plan)", () => {
+  it("gratis no tiene extras; 20 quita anuncios; 50 añade empresa; 100 añade logo", async () => {
+    const { canUse } = await import("../rules");
+    expect(canUse("free", "no_ads")).toBe(false);
+    expect(canUse("team-20", "no_ads")).toBe(true);
+    expect(canUse("team-20", "departments")).toBe(false);
+    expect(["departments", "announcement", "csv_export"].every((f) => canUse("team-50", f as never))).toBe(true);
+    expect(canUse("team-50", "branding")).toBe(false);
+    expect(canUse("team-100", "branding")).toBe(true);
+    expect(canUse("enterprise", "branding")).toBe(true);
+  });
+});
