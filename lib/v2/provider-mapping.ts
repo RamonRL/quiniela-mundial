@@ -31,7 +31,8 @@ export function mapRound(providerRound: string, rules: ProviderRoundRule[]): Map
   for (const r of rules) if (!stageOrder.has(r.stage)) stageOrder.set(r.stage, stageOrder.size);
 
   for (const [i, rule] of rules.entries()) {
-    const m = name.match(new RegExp(normalize(rule.match), "i"));
+    // El patrón no se normaliza: \p{Diacritic} incluye "^" y borraría los anclajes.
+    const m = name.match(new RegExp(rule.match, "i"));
     if (!m) continue;
     const sub = (t: string) => t.replace("$1", m[1] ?? "");
     const n = Number(m[1]);

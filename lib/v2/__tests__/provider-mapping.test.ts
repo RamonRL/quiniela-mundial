@@ -59,3 +59,20 @@ describe("ida y vuelta", () => {
 });
 
 it("slugify", () => expect(slugify("Querétaro FC")).toBe("queretaro-fc"));
+
+describe("mapRound (Centroamérica, nombres reales del proveedor)", () => {
+  const rulesOf = (comp: string, season: string) => COMPETITIONS.find((c) => c.slug === comp)!.seasons.find((s) => s.slug === season)!.providerRounds;
+  it("jornadas con prefijo o 'Regular Season'", () => {
+    expect(mapRound("Apertura - 12", rulesOf("liga-costa-rica", "apertura-2026"))).toMatchObject({ round: "jornada-12", roundOrder: 12 });
+    expect(mapRound("Regular Season - 3", rulesOf("liga-guatemala", "apertura-2026"))).toMatchObject({ round: "jornada-3" });
+  });
+  it("finales con y sin prefijo, sin cruzar torneos", () => {
+    const ap = rulesOf("liga-el-salvador", "apertura-2026");
+    expect(mapRound("Quarter-finals", ap)).toMatchObject({ round: "cuartos", stage: "finales" });
+    expect(mapRound("Apertura - Semi-finals", ap)).toMatchObject({ round: "semifinales" });
+    expect(mapRound("Apertura - Final", ap)).toMatchObject({ round: "final" });
+    expect(mapRound("Clausura - Final", ap)).toBeNull();
+    expect(mapRound("Apertura - 3", rulesOf("liga-panama", "clausura-2026"))).toBeNull();
+    expect(mapRound("Clausura - Play Offs", rulesOf("liga-costa-rica", "clausura-2027"))).toMatchObject({ round: "repechaje" });
+  });
+});
