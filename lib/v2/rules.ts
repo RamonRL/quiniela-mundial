@@ -60,3 +60,30 @@ export function validatePick(mode: Mode, p: PickInput): ValidPick | null {
 const MONEY_OR_PRIZE =
   /(\$|€|£|\bmxn\b|\busd\b|\beur(os?)?\b|\bpesos?\b|\bd[oó]lares?\b|premio|\bvales?\b|\bbote\b|\bpozo\b|apuest|apost|\bcuota|\bmomio|casino|loter[ií]a|jackpot|dinero)/i;
 export const containsMoneyOrPrize = (text: string) => MONEY_OR_PRIZE.test(text.normalize("NFC"));
+
+// ───────────── Pagos (ADR-004) ─────────────
+
+const PAID: Tier[] = ["team-20", "team-50", "team-100", "team-250"];
+
+/** Subconjunto de la transacción de Paddle (SDK, camelCase) que usamos. */
+export type PaddleTxn = {
+  id: string;
+  status: string;
+  customData: unknown;
+  items: { price: { id: string; customData: unknown } | null }[];
+};
+
+export type EntitlementRow = { poolId: number; userId: string | null; tier: Tier; externalId: string };
+
+/** Pura: qué entitlement concede una transacción. `null` si no aplica. */
+export function entitlementFromTxn(txn: PaddleTxn): EntitlementRow | null {
+  if (txn.status !== "completed" && txn.status !== "paid") return null;
+  const cd = (txn.customData ?? {}) as { poolId?: unknown; userId?: unknown; app?: unknown };
+  const poolId = Number(cd.poolId);
+  if (cd.app !== "quinifut-v2" || !Number.isInteger(poolId) || poolId <= 0) return null;
+  const tier = txn.items
+    .map((i) => (i.price?.customData as { tier?: string } | null)?.tier)
+    .find((t): t is Tier => PAID.includes(t as Tier));
+  if (!tier) return null;
+  return { poolId, userId: typeof cd.userId === "string" ? cd.userId : null, tier, externalId: txn.id };
+}

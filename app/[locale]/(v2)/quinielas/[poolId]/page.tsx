@@ -15,7 +15,7 @@ export default async function PoolPage({ params }: { params: Promise<{ poolId: s
   const poolId = Number((await params).poolId);
   const data = Number.isInteger(poolId) ? await getPoolForMember(me.id, poolId) : null;
   if (!data) notFound();
-  const { pool, season, competition, memberLimit } = data;
+  const { pool, season, competition, memberLimit, role } = data;
 
   const [ranking, rounds] = await Promise.all([poolRanking(pool.id), seasonRounds(season.id)]);
   const round = currentRound(rounds);
@@ -30,6 +30,9 @@ export default async function PoolPage({ params }: { params: Promise<{ poolId: s
         <p className="text-sm text-[var(--color-muted-foreground)]">
           {competition.name} · {season.name} · {pool.mode === "marcador" ? "Marcador" : "Solo ganador"} · {ranking.length}
           {memberLimit ? `/${memberLimit}` : ""} miembros
+          {(role === "owner" || role === "admin") && (
+            <> · <Link className="underline" href={`/quinielas/${pool.id}/plan`}>Ampliar</Link></>
+          )}
         </p>
       </div>
 
