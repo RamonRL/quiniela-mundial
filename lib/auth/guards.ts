@@ -68,8 +68,14 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   // "sin sesión", no un 500.
   const claims = await supabase.auth
     .getClaims()
-    .then((r) => r.data?.claims)
-    .catch(() => null);
+    .then((r) => {
+      if (r.error) console.error("[auth] getClaims error:", r.error.name, r.error.message);
+      return r.data?.claims;
+    })
+    .catch((e: Error) => {
+      console.error("[auth] getClaims threw:", e.name, e.message);
+      return null;
+    });
   const user = claims?.sub && typeof claims.email === "string" ? { id: claims.sub, email: claims.email } : null;
   if (!user || !user.email) return null;
 

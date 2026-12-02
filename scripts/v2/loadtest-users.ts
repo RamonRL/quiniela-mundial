@@ -2,8 +2,9 @@
  * Prepara N usuarios de prueba en STAGING (Auth + perfil + quiniela compartida
  * de pools de 10) y escribe loadtest/users.json con sus cookies de sesión.
  *   pnpm tsx --env-file=.env.local scripts/v2/loadtest-users.ts 500 semifinales
+ *   pnpm tsx --env-file=.env.local scripts/v2/loadtest-users.ts 0 semifinales --refresh
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { createClient } from "@supabase/supabase-js";
 import { db } from "@/lib/db";
@@ -24,7 +25,29 @@ const [season] = await db.select().from(seasons).where(eq(seasons.slug, "apertur
 const matchIds = (await roundMatches(season.id, roundSlug)).filter((m) => m.kickoffAt > new Date()).map((m) => m.id);
 if (!matchIds.length) throw new Error(`No hay partidos abiertos en ${roundSlug}`);
 
-const out: { cookie: string; poolId: number; matchIds: number[] }[] = [];
+async function sessionCookie(email: string) {
+  const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  const v = await anon.auth.verifyOtp({ type: "magiclink", token_hash: link.data.properties!.hashed_token });
+  // Supabase Auth limita las verificaciones (30 cada 5 min por IP por defecto):
+  // sin sesión, fallar en voz alta en vez de escribir una cookie vacía.
+  if (!v.data.session) throw new Error(`Sin sesión para ${email}: ${v.error?.message ?? "límite de Auth"}. Sube el límite de verificaciones en staging.`);
+  return `sb-${ref}-auth-token=base64-${Buffer.from(JSON.stringify(v.data.session)).toString("base64url")}`;
+}
+
+// --refresh: solo renueva las sesiones de los usuarios ya creados (en paralelo),
+// justo antes de lanzar k6 (los access tokens caducan en 1 h).
+if (process.argv.includes("--refresh")) {
+  const existing: { email: string; cookie: string; poolId: number; matchIds: number[] }[] = JSON.parse(readFileSync("loadtest/users.json", "utf8"));
+  for (const u of existing) {
+    u.cookie = await sessionCookie(u.email);
+    u.matchIds = matchIds;
+  }
+  writeFileSync("loadtest/users.json", JSON.stringify(existing));
+  console.log(`${existing.length} sesiones renovadas`);
+  process.exit(0);
+}
+
+const out: { email: string; cookie: string; poolId: number; matchIds: number[] }[] = [];
 let pool: { id: number; code: string } | null = null;
 for (let i = 0; i < N; i++) {
   const email = `lt${i}@quinifut.test`;
@@ -37,9 +60,7 @@ for (let i = 0; i < N; i++) {
     const [p] = await db.select().from(pools).where(eq(pools.id, r.poolId));
     pool = { id: p.id, code: p.joinCode };
   } else await joinPool(uid, pool!.code);
-  const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
-  const v = await anon.auth.verifyOtp({ type: "magiclink", token_hash: link.data.properties!.hashed_token });
-  out.push({ cookie: `sb-${ref}-auth-token=base64-${Buffer.from(JSON.stringify(v.data.session)).toString("base64url")}`, poolId: pool!.id, matchIds });
+  out.push({ email, cookie: await sessionCookie(email), poolId: pool!.id, matchIds });
 }
 writeFileSync("loadtest/users.json", JSON.stringify(out));
 console.log(`${out.length} usuarios en ${Math.ceil(N / 10)} quinielas · ${matchIds.length} partidos abiertos · loadtest/users.json`);
