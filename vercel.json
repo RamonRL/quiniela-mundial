@@ -5,6 +5,10 @@
   ],
   "crons": [
     {
+      "path": "/api/v2/cron/sync",
+      "schedule": "* * * * *"
+    },
+    {
       "path": "/api/v2/cron/seed",
       "schedule": "0 10 * * *"
     }

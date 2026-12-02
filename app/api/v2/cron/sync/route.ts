@@ -6,9 +6,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * Cron del sync en vivo v2 (cada minuto en producción). El cron por minuto
- * requiere Vercel Pro: se añadirá a vercel.json al lanzar (decisión pendiente,
- * ver PROGRESS.md). Protegido por
+ * Cron del sync en vivo v2 (cada minuto en producción; requiere Vercel Pro).
+ * Protegido por
  * CRON_SECRET (Vercel envía `Authorization: Bearer <CRON_SECRET>`).
  * Si algo cambia, revalida calendario y tabla públicos al momento.
  */
