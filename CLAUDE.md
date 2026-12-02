@@ -18,6 +18,7 @@ The repo is being turned into **QuiniFut** (Liga MX + Centroamérica). Plan and 
 - **Scripts**: `pnpm db:v2:seed-season <comp> <season>`, `pnpm db:v2:sync [--once|--until ISO]`, `scripts/v2/check-coverage.ts`.
 - **Content rule**: no betting/prize vocabulary anywhere (`docs/v2/PUBLICIDAD.md`); user texts go through `containsMoneyOrPrize`.
 - **Drizzle raw SQL gotcha**: don't pass `Date` objects inside raw `sql\`\`` templates (postgres.js fails); use column operators (`gte`, `lte`) or `.toISOString()`.
+- **Drizzle subquery gotcha**: in single-table selects `${table.col}` renders UNQUALIFIED (`"id"`); inside a raw correlated subquery it binds to the inner table. Write the qualified name (`app.pools.id`). Also computed fields have no alias: order by position (`sql`4 desc``).
 
 ## Commands
 

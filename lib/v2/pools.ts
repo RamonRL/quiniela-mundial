@@ -85,7 +85,7 @@ export async function myPools(userId: string) {
       role: poolMembers.role,
       seasonName: seasons.name,
       competitionName: competitions.name,
-      members: sql<number>`(select count(*)::int from app.pool_members x where x.pool_id = ${pools.id})`,
+      members: sql<number>`(select count(*)::int from app.pool_members x where x.pool_id = app.pools.id)`,
       myRank: poolLeaderboard.rank,
       myPoints: poolLeaderboard.points,
     })
@@ -150,8 +150,8 @@ export async function findPoolByCode(codeOrToken: string, userId: string) {
       mode: pools.mode,
       seasonName: seasons.name,
       competitionName: competitions.name,
-      members: sql<number>`(select count(*)::int from app.pool_members x where x.pool_id = ${pools.id})`,
-      isMember: sql<boolean>`exists (select 1 from app.pool_members x where x.pool_id = ${pools.id} and x.user_id = ${userId}::uuid)`,
+      members: sql<number>`(select count(*)::int from app.pool_members x where x.pool_id = app.pools.id)`,
+      isMember: sql<boolean>`exists (select 1 from app.pool_members x where x.pool_id = app.pools.id and x.user_id = ${userId}::uuid)`,
     })
     .from(pools)
     .innerJoin(seasons, eq(seasons.id, pools.seasonId))

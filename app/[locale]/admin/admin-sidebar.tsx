@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 
 const items: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin", label: "Dashboard", icon: Gauge },
+  { href: "/admin/v2", label: "QuiniFut (v2)", icon: Trophy },
   { href: "/admin/preview", label: "Preview", icon: Eye },
   { href: "/admin/monitoreo", label: "Monitoreo", icon: Radar },
   { href: "/admin/ligas", label: "Ligas", icon: Trophy },
