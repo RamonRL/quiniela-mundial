@@ -52,6 +52,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Auditoría de vocabulario (sin apuestas ni premios)
+        run: pnpm audit:vocabulary
+
       - name: Aplicar esquema a la BD de test
         run: pnpm drizzle-kit push --force
 

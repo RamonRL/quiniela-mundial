@@ -49,7 +49,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:v2:seed-season": "tsx --env-file=.env.local scripts/v2/seed-season.ts",
-    "db:v2:sync": "tsx --env-file=.env.local scripts/v2/sync-loop.ts"
+    "db:v2:sync": "tsx --env-file=.env.local scripts/v2/sync-loop.ts",
+    "audit:vocabulary": "tsx scripts/v2/audit-vocabulary.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

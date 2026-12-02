@@ -30,7 +30,7 @@ export const LEGAL_OWNER = {
 } as const;
 
 /** Fecha de última actualización legal — actualízala cuando edites cualquiera de las cuatro páginas. */
-export const LEGAL_LAST_UPDATED = "21 de mayo de 2026";
+export const LEGAL_LAST_UPDATED = "2 de diciembre de 2026";
 
 export const LEGAL_LINKS = [
   { href: "/aviso-legal", label: "Aviso legal" },

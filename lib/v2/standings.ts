@@ -17,7 +17,7 @@ export type StandingRow = {
 type FinishedMatch = { homeTeamId: number; awayTeamId: number; homeScore: number; awayScore: number };
 
 // ponytail: desempate por puntos, diferencia, goles a favor y equipo. Los
-// criterios finos (enfrentamiento directo, fair play, sorteo) no se modelan;
+// criterios finos (enfrentamiento directo, fair play, desempate final) no se modelan;
 // si una liga los necesita para un corte decisivo, añadir aquí.
 export function computeStandings(teamIds: number[], matches: FinishedMatch[]): (StandingRow & { position: number })[] {
   const t = new Map<number, StandingRow>(
