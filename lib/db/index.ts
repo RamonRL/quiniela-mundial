@@ -39,7 +39,9 @@ declare global {
 const client =
   globalThis.__pg ??
   postgres(connectionString, {
-    max: 2,
+    // En `next build` muchas páginas se prerenderizan en paralelo y consultan la
+    // BD: con 2 conexiones hacían cola >60 s y el build fallaba.
+    max: process.env.NEXT_PHASE === "phase-production-build" ? 10 : 2,
     prepare: false,
     connect_timeout: 5,
     idle_timeout: 5,

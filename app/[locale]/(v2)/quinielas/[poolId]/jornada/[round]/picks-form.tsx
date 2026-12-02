@@ -121,7 +121,18 @@ export function PicksForm({ poolId, mode, tz, rows: initialRows, liveUrl }: { po
       .map((r) => (mode === "marcador" ? { matchId: r.id, home: drafts[r.id].home, away: drafts[r.id].away } : { matchId: r.id, outcome: drafts[r.id].outcome }));
     if (!picks.length) return toast.info("No hay cambios que guardar.");
     start(async () => {
-      const r = await savePicksAction(poolId, picks);
+      // Reintentos con espera creciente ante fallos de red/servidor (el guardado
+      // es idempotente). Los errores de negocio (cerrado, límite) no se reintentan.
+      let r: Awaited<ReturnType<typeof savePicksAction>> | null = null;
+      for (let attempt = 0; attempt < 4 && !r; attempt++) {
+        try {
+          r = await savePicksAction(poolId, picks);
+        } catch {
+          if (attempt === 3) return void toast.error("No se pudo guardar. Revisa tu conexión y vuelve a intentarlo.");
+          await new Promise((res) => setTimeout(res, 500 * 3 ** attempt + Math.random() * 400));
+        }
+      }
+      if (!r) return;
       if (r.error) toast.error(r.error);
       else {
         toast.success(r.message);
