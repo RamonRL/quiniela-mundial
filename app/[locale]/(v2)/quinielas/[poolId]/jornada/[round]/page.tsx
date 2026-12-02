@@ -56,7 +56,13 @@ export default async function RoundPage({ params }: { params: Promise<{ poolId: 
           {pool.deadlineMode === "per_round" ? "Cierra al empezar el primer partido de la jornada" : "Cada partido cierra al empezar"} · horarios en {tz}
         </p>
       </div>
-      <PicksForm poolId={pool.id} mode={pool.mode} tz={tz} rows={rows} />
+      <PicksForm
+        poolId={pool.id}
+        mode={pool.mode}
+        tz={tz}
+        rows={rows}
+        liveUrl={process.env.NEXT_PUBLIC_DATA_BASE_URL ? `${process.env.NEXT_PUBLIC_DATA_BASE_URL}/v1/${competition.slug}/${season.slug}/live.json` : null}
+      />
     </div>
   );
 }

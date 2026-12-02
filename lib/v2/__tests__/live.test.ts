@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { liveDiff, liveStateOf, needsRescore, type LiveState } from "../live";
+import { liveDiff, liveStateOf, mergeLive, needsRescore, shouldPoll, type LiveState } from "../live";
 import { ledgerRows } from "@/lib/scoring/quiniela";
 import type { AfFixtureFull } from "../provider-mapping";
 
@@ -48,5 +48,29 @@ describe("ledgerRows", () => {
       { poolId: 1, userId: "a", matchId: 9, points: 5, tier: "exact", exact: true },
       { poolId: 2, userId: "a", matchId: 9, points: 1, tier: "solo_correct", exact: false },
     ]);
+  });
+});
+
+
+describe("shouldPoll", () => {
+  const k = "2026-12-04T03:00:00Z";
+  const t = (iso: string) => new Date(iso).getTime();
+  it("solo en la ventana del partido o si está en vivo", () => {
+    expect(shouldPoll([{ kickoffAt: k, status: "scheduled" }], t("2026-12-04T01:00:00Z"))).toBe(false);
+    expect(shouldPoll([{ kickoffAt: k, status: "scheduled" }], t("2026-12-04T02:50:00Z"))).toBe(true);
+    expect(shouldPoll([{ kickoffAt: k, status: "live" }], t("2026-12-05T00:00:00Z"))).toBe(true);
+    expect(shouldPoll([{ kickoffAt: k, status: "finished" }], t("2026-12-04T03:30:00Z"))).toBe(false);
+  });
+});
+
+describe("mergeLive", () => {
+  it("actualiza marcador, minuto y estado; deja intacto lo que no viene", () => {
+    const rows = [
+      { id: 1, status: "scheduled", minute: null, score: null, extra: "x" },
+      { id: 2, status: "scheduled", minute: null, score: null, extra: "y" },
+    ];
+    const out = mergeLive(rows, [{ id: 1, status: "live", minute: 23, home: 1, away: 0 }]);
+    expect(out[0]).toEqual({ id: 1, status: "live", minute: 23, score: { home: 1, away: 0 }, extra: "x" });
+    expect(out[1]).toBe(rows[1]);
   });
 });

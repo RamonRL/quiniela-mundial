@@ -50,3 +50,44 @@ export function needsRescore(current: LiveState, next: LiveState): boolean {
   if (finishedNow !== wasFinished) return true; // finaliza o se revierte
   return finishedNow && (current.homeScore !== next.homeScore || current.awayScore !== next.awayScore);
 }
+
+// ───────────── Cliente: polling de live.json (ADR-001 §3.2) ─────────────
+
+export type LiveJsonMatch = {
+  id: number;
+  status: string;
+  minute: number | null;
+  home: number | null;
+  away: number | null;
+};
+
+const POLL_BEFORE_MS = 15 * 60_000;
+const POLL_AFTER_MS = 3.5 * 3600_000;
+
+/** ¿Hay que consultar el directo? Solo si algún partido está en vivo o en su ventana. */
+export function shouldPoll(rows: { kickoffAt: string; status: string }[], now: number): boolean {
+  return rows.some((r) => {
+    if (r.status === "live") return true;
+    if (r.status !== "scheduled") return false;
+    const k = new Date(r.kickoffAt).getTime();
+    return now >= k - POLL_BEFORE_MS && now <= k + POLL_AFTER_MS;
+  });
+}
+
+/** Aplica el estado de live.json a las filas de la página (solo campos de marcador). */
+export function mergeLive<T extends { id: number; status: string; minute: number | null; score: { home: number; away: number } | null }>(
+  rows: T[],
+  live: LiveJsonMatch[],
+): T[] {
+  const byId = new Map(live.map((m) => [m.id, m]));
+  return rows.map((r) => {
+    const m = byId.get(r.id);
+    if (!m) return r;
+    return {
+      ...r,
+      status: m.status,
+      minute: m.minute,
+      score: m.home != null && m.away != null ? { home: m.home, away: m.away } : r.score,
+    };
+  });
+}
