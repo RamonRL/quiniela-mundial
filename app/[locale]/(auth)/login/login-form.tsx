@@ -133,8 +133,8 @@ export function LoginForm({ next }: { next?: string }) {
                 id="login-otp"
                 name="token"
                 inputMode="numeric"
-                pattern="\d{6}"
-                maxLength={6}
+                pattern="\d{6,8}"
+                maxLength={8}
                 autoComplete="one-time-code"
                 required
                 autoFocus

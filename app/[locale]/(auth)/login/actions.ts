@@ -56,7 +56,8 @@ const emailSchema = z
 const tokenSchema = z
   .string()
   .trim()
-  .regex(/^\d{6}$/, "El código son 6 dígitos.");
+  // Proyectos Supabase nuevos (staging) envían 8 dígitos; producción, 6.
+  .regex(/^\d{6,8}$/, "El código no es válido.");
 
 export type OtpSendState = {
   ok: boolean;
