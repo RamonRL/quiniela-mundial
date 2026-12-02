@@ -19,33 +19,30 @@ declare global {
 //
 // Timeouts (defensa en profundidad para que el dashboard nunca se cuelgue
 // más de lo que aguanta Vercel — 10s en Hobby):
-//   - statement_timeout=7s a nivel de sesión postgres → la BD aborta sola
+//   - statement_timeout=5s a nivel de sesión postgres → la BD aborta sola
 //     cualquier query lenta y devuelve la conexión al pool. Es lo que evita
 //     que una conexión muerta envenene el pool para futuras requests.
 //   - idle_in_transaction_session_timeout=7s → mata transacciones colgadas.
 //   - connect_timeout=5s → fallar rápido en handshake TCP/TLS roto.
-//   - idle_timeout=20s → reciclar conexiones idle sin churn excesivo.
+//   - idle_timeout=10s → reciclar conexiones idle sin churn excesivo.
 //   - max_lifetime=30 min → reciclar duro periódicamente.
 //
-// Pool: `max: 25` — HEADROOM es lo importante. Cuando una Lambda se congela
-// o Vercel la mata a mitad de query, esa conexión queda "ocupada" en el pool
-// (y huérfana en `ClientRead` en Postgres) hasta que Supavisor la recicla.
-// Con un pool pequeño (probamos 10), unas pocas huérfanas AGOTAN el pool: las
-// queries nuevas esperan una conexión libre PARA SIEMPRE (postgres.js no tiene
-// timeout de adquisición) y el dashboard se cuelga sin que el statement_timeout
-// lo salve (la query ni empezó). 25 da margen de sobra para absorber huérfanas
-// mientras Supavisor las limpia. El `CONNECTION_CLOSED` que motivó bajarlo lo
-// cubre ahora `withDbRetry`, y las rutas críticas tienen timeout (ver retry.ts).
+// Pool (v2, ADR-001 §3.5): `max: 5` por instancia. Con Fluid Compute cada
+// instancia atiende muchas peticiones a la vez, pero en la v2 el tráfico pico
+// (directo, rankings, páginas públicas) ya no llega a la BD: sale de CDN/JSON.
+// La v1 usaba 25 para absorber conexiones huérfanas; con muchas lambdas en
+// paralelo eso agotaba Supavisor. Timeouts cortos (abajo) devuelven antes las
+// conexiones. A validar en la prueba de carga (ADR-001 §6).
 const client =
   globalThis.__pg ??
   postgres(connectionString, {
-    max: 25,
+    max: 5,
     prepare: false,
     connect_timeout: 5,
-    idle_timeout: 20,
+    idle_timeout: 10,
     max_lifetime: 60 * 30,
     connection: {
-      statement_timeout: 7000,
+      statement_timeout: 5000,
       idle_in_transaction_session_timeout: 7000,
     },
   });

@@ -156,16 +156,18 @@ export async function updateSession(
   // echar a /login a un usuario legítimo. El guard de la página (requireUser →
   // getCurrentUser, que también tiene timeout) revalida en el render. Así un
   // hipo de Auth degrada en vez de tumbar la navegación.
-  let user = null;
+  // getClaims() valida el JWT EN LOCAL con las claves asimétricas (JWKS en
+  // caché): sin llamada de red a Auth por navegación. Solo refresca la sesión
+  // cuando el token ha caducado (ADR-001 §3.5).
+  let user: { id: string } | null = null;
   try {
-    ({
-      data: { user },
-    } = await supabase.auth.getUser());
+    const { data } = await supabase.auth.getClaims();
+    user = data?.claims?.sub ? { id: data.claims.sub } : null;
   } catch (err) {
     Sentry.addBreadcrumb({
       category: "auth.middleware",
       level: "warning",
-      message: "supabase.auth.getUser() falló/timeout en middleware → fail-open",
+      message: "supabase.auth.getClaims() falló/timeout en middleware → fail-open",
     });
     Sentry.captureException(err);
     return response;

@@ -63,9 +63,14 @@ async function detectCountryCode(): Promise<string | null> {
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Validación local del JWT (claves asimétricas), sin red por petición.
+  // getClaims() LANZA con tokens mal formados (p. ej. sin `exp`): eso es
+  // "sin sesión", no un 500.
+  const claims = await supabase.auth
+    .getClaims()
+    .then((r) => r.data?.claims)
+    .catch(() => null);
+  const user = claims?.sub && typeof claims.email === "string" ? { id: claims.sub, email: claims.email } : null;
   if (!user || !user.email) return null;
 
   const expectedRole: "user" | "admin" = isAdminEmail(user.email) ? "admin" : "user";
