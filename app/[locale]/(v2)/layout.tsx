@@ -1,27 +1,35 @@
-import Link from "next/link";
 import { requireUser } from "@/lib/auth/guards";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { V2Shell, Wordmark } from "@/components/v2/shell";
+import { BRAND } from "@/lib/brand";
+import { myPools } from "@/lib/v2/pools";
+import { NicknameForm } from "./cuenta/nickname-form";
 
 /**
- * Shell mínimo de QuiniFut v2. El shell de la v1 ((app)/layout) depende de las
- * ligas del Mundial; este se sustituirá por el definitivo al portar el diseño.
+ * Shell de QuiniFut v2. Si el usuario no tiene apodo (cuenta nueva, también
+ * quien llega por un enlace de invitación), se pide antes de mostrar nada:
+ * el ranking necesita un nombre.
  */
 export default async function V2Layout({ children }: { children: React.ReactNode }) {
   const me = await requireUser();
-  return (
-    <div className="flex min-h-dvh flex-col bg-[var(--color-bg)] text-[var(--color-foreground)]">
-      <header className="sticky top-0 z-20 border-b border-[var(--color-border)] bg-[var(--color-bg)]/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
-          <Link href="/quinielas" className="font-display text-xl font-black tracking-tight">
-            Quini<span className="text-[var(--color-arena)]">Fut</span>
-          </Link>
-          <span className="truncate text-xs text-[var(--color-muted-foreground)]">{me.nickname ?? me.email}</span>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
-      <footer className="border-t border-[var(--color-border)] px-4 py-5 text-center text-xs text-[var(--color-muted-foreground)]">
-        QuiniFut no es una plataforma de apuestas. No gestiona dinero ni entrega premios. No está afiliada a ninguna liga,
-        federación o club.
-      </footer>
-    </div>
-  );
+
+  if (!me.nickname) {
+    return (
+      <div className="grid min-h-dvh place-items-center bg-[var(--color-bg)] px-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <Wordmark className="text-3xl" />
+            <CardTitle className="pt-2">¿Cómo te llamamos?</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            <p className="text-sm text-[var(--color-muted-foreground)]">Tu apodo aparece en el ranking de tus quinielas. {BRAND.tagline}.</p>
+            <NicknameForm current={null} />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const pools = await myPools(me.id);
+  return <V2Shell pools={pools.map((p) => ({ id: p.id, name: p.name }))}>{children}</V2Shell>;
 }
