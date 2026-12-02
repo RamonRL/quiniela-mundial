@@ -13,6 +13,7 @@
  *   interpolarse para evitar inyección de tags.
  */
 
+import { after } from "next/server";
 import { escapeHTML, sendTelegramMessage } from "./notify";
 import { isTelegramEventEnabled } from "./settings";
 
@@ -212,4 +213,11 @@ export async function notifyServerError(args: {
     `<pre>${escapeHTML(message)}</pre>`,
   ].join("\n");
   await sendTelegramMessage(text);
+}
+
+/** QuiniFut v2: aviso genérico tras la respuesta (`after`), respetando los ajustes por evento. */
+export function notifyV2After(key: "league.new" | "paddle.order", lines: string[]) {
+  after(async () => {
+    if (await isTelegramEventEnabled(key)) await sendTelegramMessage(lines.join("\n"));
+  });
 }

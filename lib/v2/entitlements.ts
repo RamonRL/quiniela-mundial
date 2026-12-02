@@ -5,6 +5,7 @@
  */
 import { db } from "@/lib/db";
 import { entitlements } from "@/lib/db/schema-v2";
+import { notifyV2After } from "@/lib/telegram/events";
 import { entitlementFromTxn, type PaddleTxn, type Tier } from "./rules";
 
 export type { PaddleTxn };
@@ -19,9 +20,11 @@ export function paddlePriceForTier(tier: Tier): string | null {
 export async function applyPaddleTxn(txn: PaddleTxn): Promise<boolean> {
   const row = entitlementFromTxn(txn);
   if (!row) return false;
-  await db
+  const inserted = await db
     .insert(entitlements)
     .values({ poolId: row.poolId, userId: row.userId, tier: row.tier, source: "paddle", externalId: row.externalId })
-    .onConflictDoNothing({ target: [entitlements.source, entitlements.externalId] });
+    .onConflictDoNothing({ target: [entitlements.source, entitlements.externalId] })
+    .returning({ id: entitlements.id });
+  if (inserted.length) notifyV2After("paddle.order", [`✅ <b>QuiniFut · ${row.tier} activado</b>`, `Quiniela #${row.poolId}`, `<code>${row.externalId}</code>`]);
   return true;
 }

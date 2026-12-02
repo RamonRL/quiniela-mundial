@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/guards";
 import { rateLimit } from "@/lib/ratelimit";
+import { escapeHTML } from "@/lib/telegram/notify";
+import { notifyV2After } from "@/lib/telegram/events";
 import { createPool, joinPool, type PoolError } from "@/lib/v2/pools";
 import { savePicks } from "@/lib/v2/predictions";
 import type { PickInput } from "@/lib/v2/rules";
@@ -31,6 +33,11 @@ export async function createPoolAction(_: ActionState, form: FormData): Promise<
     deadlineMode,
   });
   if (!r.ok) return { error: ERRORS[r.error] };
+  notifyV2After("league.new", [
+    "🏆 <b>QuiniFut · quiniela nueva</b>",
+    `<b>${escapeHTML(String(form.get("name")).trim())}</b> · #${r.poolId} · ${mode}`,
+    `👤 <code>${escapeHTML(me.email ?? me.id)}</code>`,
+  ]);
   redirect(`/quinielas/${r.poolId}`);
 }
 
