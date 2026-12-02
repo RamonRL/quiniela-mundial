@@ -48,3 +48,6 @@ next-env.d.ts
 
 /plantillas
 .env*
+
+# Prueba de carga: sesiones de staging
+/loadtest/users.json
