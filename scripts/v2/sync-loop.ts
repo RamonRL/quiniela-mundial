@@ -4,10 +4,13 @@
  *
  *   pnpm db:v2:sync            # bucle
  *   pnpm db:v2:sync --once
+ *   pnpm db:v2:sync --until 2026-12-06T01:00:00Z   # se para solo
  */
 import { syncLive } from "@/lib/v2/sync";
 
 const once = process.argv.includes("--once");
+const untilArg = process.argv[process.argv.indexOf("--until") + 1];
+const until = process.argv.includes("--until") ? new Date(untilArg).getTime() : Infinity;
 do {
   const t = Date.now();
   try {
@@ -16,6 +19,7 @@ do {
   } catch (e) {
     console.error(new Date().toISOString(), "ERROR", (e as Error).message);
   }
-  if (!once) await new Promise((r) => setTimeout(r, 60_000 - ((Date.now() - t) % 60_000)));
-} while (!once);
+  if (once || Date.now() >= until) break;
+  await new Promise((r) => setTimeout(r, 60_000 - ((Date.now() - t) % 60_000)));
+} while (true);
 process.exit(0);
