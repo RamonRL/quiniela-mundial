@@ -47,7 +47,8 @@
     "db:migrate-public-membership": "tsx --env-file=.env.local --env-file-if-exists=.env scripts/migrate-public-membership.ts",
     "db:restore-public-membership": "tsx --env-file=.env.local --env-file-if-exists=.env scripts/restore-public-membership.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:v2:seed-season": "tsx --env-file=.env.local scripts/v2/seed-season.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

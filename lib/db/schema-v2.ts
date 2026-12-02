@@ -72,6 +72,7 @@ export type ProviderRoundRule = {
   twoLegged?: boolean;
   round: string; // slug de la jornada; admite $1
   name: string; // nombre visible; admite $1
+  order?: number; // orden de la jornada si no hay $1 numérico
 };
 
 export const seasons = app.table(

@@ -197,7 +197,7 @@ export function diffMatch(current: MatchSnapshot, next: MatchSnapshot): boolean 
 
 class ApiFootballError extends Error {}
 
-async function afFetch<T>(path: string, params: Record<string, string | number>): Promise<T> {
+export async function afFetch<T>(path: string, params: Record<string, string | number>): Promise<T> {
   const key = process.env.API_FOOTBALL_KEY;
   if (!key) throw new ApiFootballError("API_FOOTBALL_KEY no configurada");
   const url = new URL(`${API_BASE}${path}`);
