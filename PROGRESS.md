@@ -31,14 +31,11 @@ Hecho:
 - [x] Crons de producción: sync cada minuto y refresco diario del calendario.
 - [x] API `PUT /api/v2/pools/:id/picks` y escenarios k6 (`loadtest/`).
 - [x] Logos QuiniFut procesados (`scripts/v2/process-logos.py`), iconos y OG.
-- [x] Prueba de carga "gol": 3.300 req/s, 0 errores, 99,99 % caché, frescura p95 18 s. "Cierre de jornada" preliminar: 20/s sin pérdidas (docs/v2/loadtest/).
-- [x] Email: Cloudflare Email Routing en quinifut.com (falta verificar destino) y dominio verificado en Resend.
+- [x] **Prueba de carga superada** (docs/v2/loadtest/): gol 3.300 req/s (0 errores, 99,99 % caché, frescura p95 18 s); cierre de jornada 500 guardados/s (0 errores, 0 pérdidas, p95 228 ms); final de partido 200.000 pronósticos en ~20 s. Guardado en 1 consulta y pool de 2 conexiones/instancia.
+- [x] Email: reenvío @quinifut.com → Gmail (Cloudflare) y Resend verificado; staging envía desde noreply@quinifut.com con plantillas QuiniFut. Producción: `scripts/v2/launch-auth-config.ts --yes` al lanzar.
 - [ ] Prueba en sombra con las semifinales del Apertura (tarea programada 3–6 dic; log en `%LOCALAPPDATA%\quinifut\sync-sombra.log`).
 
 Pendiente (orden aproximado):
-- [ ] Vercel: la cuenta está en Hobby (sin crons por minuto, sin uso comercial) → Pro o disparador externo para el sync.
-- [ ] SMTP de Supabase con Resend (staging y producción).
-- [ ] Cierre de jornada a 50–500 guardados/s (subir límite de verificaciones de Auth en staging).
 - [ ] Revisión legal de los textos; marcar `LEGAL_REVIEWED = true`.
 - [ ] Clausura 2027 cuando el proveedor lo publique (el cron diario lo recogerá).
 - [ ] Lanzamiento: merge a `main`, quinifut.com → Vercel, 301 desde quinielamundial.es, archivo estático del Mundial, precios live en Paddle.
