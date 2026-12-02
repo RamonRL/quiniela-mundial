@@ -22,12 +22,21 @@ Hecho:
 - [x] Directo en la pantalla de jornada: polling de `live.json` (CDN, ETag) + puntos provisionales en cliente.
 - [x] Sesión validada en local con `getClaims()` (ES256) y pool de BD de 5 por instancia.
 - [x] Pantallas mínimas `/quinielas`, `/quinielas/[id]`, `/quinielas/[id]/jornada/[slug]`, `/i/[código]`.
+- [x] Shell QuiniFut (sidebar/barra móvil), apodo obligatorio, /cuenta con eliminar cuenta.
+- [x] Calendario y tabla públicos por competición (ISR; tabla calculada, coincide con el proveedor).
+- [x] Landing `/` y `/quiniela-liga-mx`, login sin assets del Mundial, entrada a `/quinielas` (safeNext).
+- [x] Pagos: Paddle sandbox (Pase 20/50/100/250, USD + MXN), entitlements idempotentes, /quinielas/[id]/plan, webhook v2.
+- [x] Textos legales y FAQ (BORRADOR pendiente de abogado) + auditoría de vocabulario en CI.
+- [x] Pronósticos del grupo visibles al cerrar cada partido (nunca se envían los abiertos).
+- [x] Crons de producción: sync cada minuto y refresco diario del calendario.
+- [x] API `PUT /api/v2/pools/:id/picks` y escenarios k6 (`loadtest/`).
 - [ ] Prueba en sombra con las semifinales del Apertura (tarea programada 3–6 dic; log en `%LOCALAPPDATA%\quinifut\sync-sombra.log`).
 
 Pendiente (orden aproximado):
-- [ ] Cron del sync en Vercel para la v2 (cuando se despliegue en producción).
-- [ ] Shell definitivo (diseño de la v1 adaptado), onboarding/nickname, rebranding completo a QuiniFut.
-- [ ] Páginas públicas cacheadas (calendario, tabla, jornada, partido) y SEO básico.
-- [ ] Paddle con entitlements y precios.
-- [ ] Textos legales nuevos, FAQ, auditoría de vocabulario en CI.
-- [ ] Prueba de carga (ADR-001 §6), redirecciones 301 desde quinielamundial.es, archivo estático del Mundial.
+- [ ] `PADDLE_API_KEY` (sandbox) en los previews de `v2` (lo pone Ramón) y webhook de sandbox apuntando al preview.
+- [ ] Prueba de carga completa (k6) a escala 50k: decidir dónde se ejecuta.
+- [ ] Logo/favicon/OG de QuiniFut; remitente de emails de login con dominio quinifut.com; buzón de contacto.
+- [ ] Revisión legal de los textos; marcar `LEGAL_REVIEWED = true`.
+- [ ] Clausura 2027 cuando el proveedor lo publique (el cron diario lo recogerá).
+- [ ] Lanzamiento: merge a `main`, quinifut.com → Vercel, 301 desde quinielamundial.es, archivo estático del Mundial, precios live en Paddle.
+- [ ] Durante el torneo: chat de liga, departamentos, anuncio fijado, export CSV, patrocinadores, OG dinámicas, sitemaps.
