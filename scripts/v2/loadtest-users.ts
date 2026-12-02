@@ -25,9 +25,14 @@ const [season] = await db.select().from(seasons).where(eq(seasons.slug, "apertur
 const matchIds = (await roundMatches(season.id, roundSlug)).filter((m) => m.kickoffAt > new Date()).map((m) => m.id);
 if (!matchIds.length) throw new Error(`No hay partidos abiertos en ${roundSlug}`);
 
-async function sessionCookie(email: string) {
+async function sessionCookie(email: string, attempt = 0): Promise<string> {
   const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
   const v = await anon.auth.verifyOtp({ type: "magiclink", token_hash: link.data.properties!.hashed_token });
+  // Límite de peticiones de Auth por IP: esperar y reintentar (hasta ~5 min).
+  if (!v.data.session && /rate limit/i.test(v.error?.message ?? "") && attempt < 10) {
+    await new Promise((r) => setTimeout(r, 5_000 * 2 ** Math.min(attempt, 4)));
+    return sessionCookie(email, attempt + 1);
+  }
   // Supabase Auth limita las verificaciones (30 cada 5 min por IP por defecto):
   // sin sesión, fallar en voz alta en vez de escribir una cookie vacía.
   if (!v.data.session) throw new Error(`Sin sesión para ${email}: ${v.error?.message ?? "límite de Auth"}. Sube el límite de verificaciones en staging.`);

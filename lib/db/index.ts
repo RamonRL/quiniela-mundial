@@ -24,22 +24,25 @@ declare global {
 //     que una conexión muerta envenene el pool para futuras requests.
 //   - idle_in_transaction_session_timeout=7s → mata transacciones colgadas.
 //   - connect_timeout=5s → fallar rápido en handshake TCP/TLS roto.
-//   - idle_timeout=10s → reciclar conexiones idle sin churn excesivo.
+//   - idle_timeout=5s → devolver pronto las conexiones al pooler.
 //   - max_lifetime=30 min → reciclar duro periódicamente.
 //
-// Pool (v2, ADR-001 §3.5): `max: 5` por instancia. Con Fluid Compute cada
+// Pool (v2, ADR-001 §3.5): `max: 2` por instancia. Con Fluid Compute cada
 // instancia atiende muchas peticiones a la vez, pero en la v2 el tráfico pico
 // (directo, rankings, páginas públicas) ya no llega a la BD: sale de CDN/JSON.
 // La v1 usaba 25 para absorber conexiones huérfanas; con muchas lambdas en
 // paralelo eso agotaba Supavisor. Timeouts cortos (abajo) devuelven antes las
-// conexiones. A validar en la prueba de carga (ADR-001 §6).
+// conexiones. Prueba de carga (docs/v2/loadtest): con `max: 5` y 100
+// guardados/s, el pico de instancias agotó las 200 conexiones de cliente de
+// Supavisor (EMAXCONN) en staging Micro; con 2 por instancia cabe el doble
+// de instancias y las consultas del guardado duran milisegundos.
 const client =
   globalThis.__pg ??
   postgres(connectionString, {
-    max: 5,
+    max: 2,
     prepare: false,
     connect_timeout: 5,
-    idle_timeout: 10,
+    idle_timeout: 5,
     max_lifetime: 60 * 30,
     connection: {
       statement_timeout: 5000,
