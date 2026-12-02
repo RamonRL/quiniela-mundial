@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ListOrdered, Target, Trophy, UserRound } from "lucide-react";
+import { ListOrdered, MessageCircle, Target, Trophy, UserRound } from "lucide-react";
 import { BrandWordmark } from "@/components/brand/brand-wordmark";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
@@ -37,6 +37,7 @@ function navItems(pool: PoolLite | null) {
       ? [
           { href: `/quinielas/${pool.id}/jornada`, label: "Pronosticar", icon: Target, exact: false },
           { href: `/quinielas/${pool.id}`, label: "Ranking", icon: ListOrdered, exact: true },
+          { href: `/quinielas/${pool.id}/chat`, label: "Chat", icon: MessageCircle, exact: true },
         ]
       : []),
     { href: "/cuenta", label: "Cuenta", icon: UserRound, exact: true },
