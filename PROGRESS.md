@@ -33,10 +33,15 @@ Hecho:
 - [x] Logos QuiniFut procesados (`scripts/v2/process-logos.py`), iconos y OG.
 - [x] **Prueba de carga superada** (docs/v2/loadtest/): gol 3.300 req/s (0 errores, 99,99 % caché, frescura p95 18 s); cierre de jornada 500 guardados/s (0 errores, 0 pérdidas, p95 228 ms); final de partido 200.000 pronósticos en ~20 s. Guardado en 1 consulta y pool de 2 conexiones/instancia.
 - [x] Email: reenvío @quinifut.com → Gmail (Cloudflare) y Resend verificado; staging envía desde noreply@quinifut.com con plantillas QuiniFut. Producción: `scripts/v2/launch-auth-config.ts --yes` al lanzar.
+- [x] Funciones de pago: anuncio fijado, departamentos, export CSV, logo de empresa (Pase 100); chat de la quiniela (polling); admin de operación (/admin/v2: resultado manual, tier manual).
+- [x] SEO: páginas públicas de jornada y partido (JSON-LD SportsEvent, URL canónica con 308), sitemap y robots de QuiniFut.
+- [x] Avisos de Telegram: quiniela nueva y pase activado (reutiliza `lib/telegram`; no-op sin `TELEGRAM_*`).
+- [x] Centroamérica configurada y **deshabilitada** (CR, GT, HN, SV, PA): 100 % de fixtures mapeados en staging. Para habilitar: verificar cobertura en directo de la temporada y poner `enabled: true`.
 - [ ] Prueba en sombra con las semifinales del Apertura (tarea programada 3–6 dic; log en `%LOCALAPPDATA%\quinifut\sync-sombra.log`).
 
 Pendiente (orden aproximado):
 - [ ] Revisión legal de los textos; marcar `LEGAL_REVIEWED = true`.
 - [ ] Clausura 2027 cuando el proveedor lo publique (el cron diario lo recogerá).
 - [ ] Lanzamiento: merge a `main`, quinifut.com → Vercel, 301 desde quinielamundial.es, archivo estático del Mundial, precios live en Paddle.
-- [ ] Durante el torneo: chat de liga, departamentos, anuncio fijado, export CSV, patrocinadores, OG dinámicas, sitemaps.
+- [ ] Patrocinadores (tabla `pool_sponsors` sin UI) y OG dinámicas por quiniela.
+- [ ] Fase 3 apps nativas (ADR-003): necesita cuenta Apple Developer / Google Play y un Mac para compilar iOS.
