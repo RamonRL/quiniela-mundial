@@ -1,12 +1,13 @@
 import Image from "next/image";
+import { BRAND } from "@/lib/brand";
 
 /**
- * Wordmark "Quiniela Mundial" con variante por tema. Renderiza ambos PNG y
+ * Wordmark de la marca (QuiniFut) con variante por tema. Renderiza ambos PNG y
  * deja que CSS decida cuál se ve: el blanco en `.dark` (default), el negro
  * en claro. No hace falta hook de tema en cliente — así evitamos el flash
  * mientras hidrata y funciona igual de bien en SSR/edge.
  *
- * Dimensiones intrínsecas fijas (1919×660, las del PNG); la altura visible
+ * Dimensiones intrínsecas fijas (1200×319, las del PNG); la altura visible
  * se controla con `className` ("h-9 w-auto", "h-12 w-auto", etc.).
  */
 export function BrandWordmark({
@@ -21,18 +22,18 @@ export function BrandWordmark({
       {/* Dark theme (default): wordmark blanco */}
       <Image
         src="/hlogo.png"
-        alt="Quiniela Mundial"
-        width={1919}
-        height={660}
+        alt={BRAND.name}
+        width={1200}
+        height={319}
         priority={priority}
         className={`hidden dark:block ${className ?? ""}`.trim()}
       />
       {/* Light theme: wordmark negro */}
       <Image
         src="/hlogo-light.png"
-        alt="Quiniela Mundial"
-        width={1919}
-        height={660}
+        alt={BRAND.name}
+        width={1200}
+        height={319}
         priority={priority}
         className={`block dark:hidden ${className ?? ""}`.trim()}
       />

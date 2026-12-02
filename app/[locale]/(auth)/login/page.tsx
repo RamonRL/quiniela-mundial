@@ -59,7 +59,7 @@ export default async function LoginPage({
       <div className="relative mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-6 py-8 sm:px-10 sm:py-12 lg:px-12 lg:py-16">
         <header className="mb-12 flex justify-center">
           <Link href="/" aria-label={t("backToHome")} className="block transition-opacity hover:opacity-80">
-            <Wordmark className="text-5xl" />
+            <Wordmark priority className="h-14 sm:h-16" />
           </Link>
         </header>
 

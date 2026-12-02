@@ -10,7 +10,7 @@ export default function PublicV2Layout({ children }: { children: React.ReactNode
     <div className="flex min-h-dvh flex-col bg-[var(--color-bg)] text-[var(--color-foreground)]">
       <header className="border-b border-[var(--color-border)]">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4">
-          <Link href="/"><Wordmark className="text-2xl" /></Link>
+          <Link href="/"><Wordmark priority className="h-8" /></Link>
           <Button asChild size="sm"><Link href="/quinielas">Crea tu quiniela gratis</Link></Button>
         </div>
       </header>

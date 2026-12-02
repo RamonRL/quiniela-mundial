@@ -28,7 +28,7 @@ function getBaseUrl(): string {
  *      pero bulletproof.
  */
 
-async function readPublic(path: string): Promise<Buffer> {
+export async function readPublic(path: string): Promise<Buffer> {
   try {
     return await readFile(join(process.cwd(), "public", path));
   } catch (err) {

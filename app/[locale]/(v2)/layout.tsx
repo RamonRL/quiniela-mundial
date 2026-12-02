@@ -18,7 +18,7 @@ export default async function V2Layout({ children }: { children: React.ReactNode
       <div className="grid min-h-dvh place-items-center bg-[var(--color-bg)] px-4">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <Wordmark className="text-3xl" />
+            <Wordmark priority className="h-10" />
             <CardTitle className="pt-2">¿Cómo te llamamos?</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-3">
