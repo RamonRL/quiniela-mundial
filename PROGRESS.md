@@ -19,14 +19,15 @@ Hecho:
 - [x] Carga genérica de temporadas (`pnpm db:v2:seed-season liga-mx apertura-2026`). Apertura 2026 en staging; **Clausura 2027 aún no publicado** por el proveedor.
 - [x] Sync en vivo (`lib/v2/sync.ts`, `pnpm db:v2:sync`): una llamada al proveedor por pasada, puntuación al finalizar y ranking materializado set-based, `live.json` en R2.
 - [x] Quinielas: crear, unirse (código/enlace, tope por tier), pronósticos con cierre en SQL.
+- [x] Directo en la pantalla de jornada: polling de `live.json` (CDN, ETag) + puntos provisionales en cliente.
+- [x] Sesión validada en local con `getClaims()` (ES256) y pool de BD de 5 por instancia.
 - [x] Pantallas mínimas `/quinielas`, `/quinielas/[id]`, `/quinielas/[id]/jornada/[slug]`, `/i/[código]`.
 - [ ] Prueba en sombra con las semifinales del Apertura (tarea programada 3–6 dic; log en `%LOCALAPPDATA%\quinifut\sync-sombra.log`).
 
 Pendiente (orden aproximado):
-- [ ] Directo en cliente: polling de `live.json` + puntos provisionales en la pantalla de jornada.
 - [ ] Cron del sync en Vercel para la v2 (cuando se despliegue en producción).
 - [ ] Shell definitivo (diseño de la v1 adaptado), onboarding/nickname, rebranding completo a QuiniFut.
 - [ ] Páginas públicas cacheadas (calendario, tabla, jornada, partido) y SEO básico.
-- [ ] Paddle con entitlements y precios; middleware con `getClaims()`; pool de BD pequeño.
+- [ ] Paddle con entitlements y precios.
 - [ ] Textos legales nuevos, FAQ, auditoría de vocabulario en CI.
 - [ ] Prueba de carga (ADR-001 §6), redirecciones 301 desde quinielamundial.es, archivo estático del Mundial.
