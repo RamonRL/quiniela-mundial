@@ -161,7 +161,7 @@ export async function Landing({ eyebrow, title, subtitle }: { eyebrow: string; t
         {[
           { to: 10, label: "participantes gratis" },
           { to: 250, label: "personas por quiniela" },
-          { to: 0, label: "apuestas", suffix: "" },
+          { to: 2, label: "modos de juego" },
         ].map((k) => (
           <div key={k.label} className="grid gap-1">
             <Counter to={k.to} className="font-display text-5xl text-[var(--color-arena)] glow-arena sm:text-7xl" />
