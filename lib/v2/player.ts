@@ -77,3 +77,21 @@ export async function playerProfile(poolId: number, userId: string) {
   ]);
   return { who, perRound, recent, leaderPoints: leader[0]?.points ?? 0, members: total[0]?.n ?? 0 };
 }
+
+/** Resumen de una jornada para la imagen compartible: puntos, exactos y puesto actual. */
+export async function roundSummary(poolId: number, userId: string, seasonId: number, roundSlug: string) {
+  const [row] = await db
+    .select({
+      roundName: rounds.name,
+      points: sql<number>`coalesce(sum(${pointsLedger.points}), 0)::int`,
+      exact: sql<number>`(count(*) filter (where ${pointsLedger.exact}))::int`,
+      played: sql<number>`count(${pointsLedger.matchId})::int`,
+    })
+    .from(rounds)
+    .innerJoin(matches, eq(matches.roundId, rounds.id))
+    .leftJoin(pointsLedger, and(eq(pointsLedger.matchId, matches.id), eq(pointsLedger.poolId, poolId), eq(pointsLedger.userId, userId)))
+    .where(and(eq(rounds.seasonId, seasonId), eq(rounds.slug, roundSlug)))
+    .groupBy(rounds.id)
+    .limit(1);
+  return row ?? null;
+}

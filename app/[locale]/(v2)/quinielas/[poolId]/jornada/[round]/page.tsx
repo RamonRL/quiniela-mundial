@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Footprints } from "lucide-react";
 import { RoundStrip } from "@/components/v2/round-strip";
+import { ShareRound } from "@/components/v2/share-round";
 import { loadRound } from "./load";
 import { PicksForm } from "./picks-form";
 
@@ -24,6 +25,7 @@ export default async function RoundPage({ params }: { params: Promise<{ poolId: 
               {pool.deadlineMode === "per_round" ? "Toda la jornada cierra con el primer partido" : "Cada partido cierra al empezar"}. {tz === "America/Mexico_City" ? "Hora del centro de México" : `Horario de ${tz.replace(/^America\//, "").replace("_", " ")}`}.
             </p>
           </div>
+          {matches.some((m) => m.status === "finished") && <ShareRound poolId={pool.id} round={round} />}
           {openIds.length > 1 && (
             <Link
               href={`/quinielas/${pool.id}/jornada/${round}/paso-a-paso`}
