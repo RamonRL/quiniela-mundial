@@ -24,6 +24,26 @@ const supabaseRemotePatterns = Array.from(
   pathname: "/storage/v1/object/public/**",
 }));
 
+// Dominio de la v1 y su archivo estático (scripts/v2/archive-mundial.ts).
+const LEGACY_HOST = "(?:www\\.)?quinielamundial\\.es";
+const MUNDIAL_ARCHIVE_URL = process.env.MUNDIAL_ARCHIVE_URL ?? "https://mundial.quinifut.com";
+const LEGACY_MUNDIAL_PATHS = [
+  "/calendario",
+  "/bracket",
+  "/goleadores",
+  "/puntuacion",
+  "/grupos",
+  "/grupos/:code",
+  "/equipos",
+  "/equipos/:code",
+  "/sedes",
+  "/sedes/:slug",
+  "/partido/:id",
+  "/noticias",
+  "/noticias/:slug",
+  "/noticias/categoria/:cat",
+];
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: supabaseRemotePatterns,
@@ -51,6 +71,15 @@ const nextConfig: NextConfig = {
   // dice a Google que la canonical real es la home.
   async redirects() {
     return [
+      // quinielamundial.es → QuiniFut (docs/v2/PLAN.md §2.12, D5). Contenido del
+      // Mundial al archivo estático con la misma ruta; la app, a QuiniFut.
+      ...LEGACY_MUNDIAL_PATHS.map((path) => ({
+        source: path,
+        has: [{ type: "host" as const, value: LEGACY_HOST }],
+        destination: `${MUNDIAL_ARCHIVE_URL}${path}`,
+        permanent: true,
+      })),
+      { source: "/:path*", has: [{ type: "host" as const, value: LEGACY_HOST }], destination: "https://quinifut.com/", permanent: true },
       { source: "/$", destination: "/", permanent: true },
       { source: "/%24", destination: "/", permanent: true },
       // Mismo patrón que /$ — alguna fuente externa generó referencias a

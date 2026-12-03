@@ -51,3 +51,6 @@ next-env.d.ts
 
 # Prueba de carga: sesiones de staging
 /loadtest/users.json
+
+# Archivo estático generado del Mundial (scripts/v2/archive-mundial.ts)
+/archive/
