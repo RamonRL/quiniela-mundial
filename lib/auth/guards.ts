@@ -1,13 +1,12 @@
 import { cache } from "react";
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
-import { and, eq, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { leagueMemberships, leagues, profiles } from "@/lib/db/schema";
+import { profiles } from "@/lib/db/schema";
 import { withDbRetry } from "@/lib/db/retry";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { PENDING_INVITE_COOKIE } from "@/lib/leagues";
 import { notifyNewUser } from "@/lib/telegram/events";
 import { isAdminEmail } from "./admins";
 
@@ -17,8 +16,6 @@ export type CurrentUser = {
   nickname: string | null;
   avatarUrl: string | null;
   role: "user" | "admin";
-  /** Liga a la que pertenece el participante. `null` para admins. */
-  leagueId: number | null;
   bannedAt: Date | null;
   countryCode: string | null;
   lastSeenAt: Date | null;
@@ -57,9 +54,8 @@ async function detectCountryCode(): Promise<string | null> {
 /**
  * Resolve the currently logged-in user (auth + profile). Side-effect free
  * other than auto-creating the profile row on first sight, flipping role
- * from `user` → `admin` when the email matches `ADMIN_EMAILS`, y
- * consumiendo la cookie `pending_league_token` si el usuario llegó por un
- * invite link y aún no tiene liga asignada.
+ * from `user` → `admin` when the email matches `ADMIN_EMAILS`. Las
+ * invitaciones a quinielas van por /i/[código] tras el login (v2).
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createSupabaseServerClient();
@@ -90,15 +86,6 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   );
 
   if (!existing) {
-    // Primer login. Liga activa:
-    //   - Si hay invite cookie válida → liga del invite (skipea onboarding).
-    //   - Si no → NULL → el guard del layout redirige a /onboarding para
-    //     que el usuario elija una quiniela (pública —de un modo— o privada).
-    // Ya NO auto-inscribimos a la pública: entrar a cualquiera de las 3
-    // públicas es ahora explícito. Solo inscribimos la privada del invite,
-    // si llega por uno.
-    const inviteLeagueId = await resolveInviteLeague();
-    const activeLeagueId = inviteLeagueId ?? null;
     const countryCode = await detectCountryCode();
 
     const [inserted] = await db
@@ -107,7 +94,6 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
         id: user.id,
         email: user.email,
         role: expectedRole,
-        leagueId: activeLeagueId,
         countryCode,
         lastSeenAt: new Date(),
       })
@@ -123,18 +109,6 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       inserted ??
       (await db.select().from(profiles).where(eq(profiles.id, user.id)).limit(1))[0];
     if (!created) return null;
-
-    // Las membresías son idempotentes (onConflictDoNothing), así que es
-    // seguro intentarlas incluso si perdimos la carrera. Solo la privada
-    // del invite (si lo hay); la pública ya no es automática.
-    if (inviteLeagueId) {
-      await db
-        .insert(leagueMemberships)
-        .values({ userId: user.id, leagueId: inviteLeagueId })
-        .onConflictDoNothing();
-    }
-
-    await consumeInviteCookie();
 
     // Alerta Telegram diferida con `after()` — se ejecuta DESPUÉS de
     // enviar la respuesta al cliente pero antes de que la función
@@ -190,31 +164,6 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   return mapProfile(existing);
 });
 
-/**
- * Lee la cookie `pending_league_token` y devuelve el id de la liga privada
- * correspondiente, o null si no hay cookie o el token no resuelve. NO borra
- * la cookie — eso lo hace `consumeInviteCookie` tras insertar el perfil
- * con éxito.
- */
-async function resolveInviteLeague(): Promise<number | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(PENDING_INVITE_COOKIE)?.value;
-  if (!token) return null;
-  const [row] = await db
-    .select({ id: leagues.id })
-    .from(leagues)
-    .where(and(eq(leagues.inviteToken, token), ne(leagues.isPublic, true)))
-    .limit(1);
-  return row?.id ?? null;
-}
-
-async function consumeInviteCookie() {
-  const cookieStore = await cookies();
-  if (cookieStore.get(PENDING_INVITE_COOKIE)) {
-    cookieStore.delete(PENDING_INVITE_COOKIE);
-  }
-}
-
 export async function requireUser(): Promise<CurrentUser> {
   const me = await getCurrentUser();
   if (!me) redirect("/login");
@@ -224,7 +173,7 @@ export async function requireUser(): Promise<CurrentUser> {
 
 export async function requireAdmin(): Promise<CurrentUser> {
   const me = await requireUser();
-  if (me.role !== "admin") redirect("/dashboard?error=forbidden");
+  if (me.role !== "admin") redirect("/quinielas");
   return me;
 }
 
@@ -235,7 +184,6 @@ function mapProfile(row: typeof profiles.$inferSelect): CurrentUser {
     nickname: row.nickname,
     avatarUrl: row.avatarUrl,
     role: row.role,
-    leagueId: row.leagueId,
     bannedAt: row.bannedAt,
     countryCode: row.countryCode,
     lastSeenAt: row.lastSeenAt,

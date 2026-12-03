@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/shell/page-header";
+import { LEGAL_OWNER } from "@/lib/legal";
 import { requireUser } from "@/lib/auth/guards";
 import { getPoolForMember } from "@/lib/v2/pools";
 import { TIER_MEMBER_LIMIT, type Tier } from "@/lib/v2/rules";
@@ -44,7 +44,7 @@ export default async function PlanPage({ params }: { params: Promise<{ poolId: s
       )}
       <p className="font-editorial text-xs italic text-[var(--color-muted-foreground)]">
         Pagas por funciones del software (más participantes y herramientas para grupos). QuiniFut no gestiona apuestas, dinero entre usuarios ni premios. Para más de 250
-        personas, <Link className="underline" href="/contacto">contáctanos</Link>.
+        personas, <a className="underline" href={`mailto:${LEGAL_OWNER.email}?subject=Quiniela%20de%20m%C3%A1s%20de%20250%20personas`}>contáctanos</a>.
       </p>
     </div>
   );

@@ -7,7 +7,7 @@ import { fetchWithTimeout } from "./fetch";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
-const PREFIXED_LOCALES = routing.locales.filter(
+const PREFIXED_LOCALES: string[] = routing.locales.filter(
   (l) => l !== routing.defaultLocale,
 );
 
@@ -33,16 +33,14 @@ function withLocale(locale: string, path: string): string {
 }
 
 // Rutas que NO requieren sesión. Crítico que aquí estén los recursos
-// PWA (manifest), la landing del invite link y todo el contenido público
-// indexable (landing, calendario, grupos, goleadores, bracket, equipos,
-// sedes, partidos individuales, sitemap, robots, og-image). Si una de
+// PWA (manifest), instalar, legales, FAQ, landings, sitemap, robots, ads.txt y
+// og-image. Las páginas públicas por competición van por regex más abajo. Si una de
 // estas pasara por el getUser() del middleware, Googlebot recibiría 307
 // → /login y nunca indexaría.
 const PUBLIC_PATHS = [
   "/login",
   "/auth/callback",
   "/auth/error",
-  "/invite",
   // Rutas /api/* — son stateless, validan auth dentro del handler si
   // hace falta (admin actions usan requireAdmin(), etc). El middleware
   // las redirigia a /login cuando no había sesión, lo que rompía
@@ -53,31 +51,14 @@ const PUBLIC_PATHS = [
   // Landing PWA install — al escanear el QR del tutorial cualquiera
   // (logueado o no) debe poder seguir el flow sin pasar por /login.
   "/instalar",
-  "/calendario",
-  "/grupos",
-  "/goleadores",
-  "/bracket",
-  "/equipos",
-  "/sedes",
-  "/partido",
-  "/noticias",
   "/faq",
   // v2: landing de campaña (docs/v2/SEO.md).
   "/quiniela-liga-mx",
-  "/contacto",
-  "/precios",
-  "/puntuacion",
-  // Paddle redirige aquí (con ?_ptxn=...) tras crear la transaction. El
-  // comprador puede llegar sin sesión activa, así que debe ser pública.
-  "/checkout",
   "/aviso-legal",
   "/privacidad",
   "/cookies",
   "/terminos",
-  "/minijuegos",
   "/sitemap.xml",
-  "/news-sitemap.xml",
-  "/feed.xml",
   "/robots.txt",
   "/ads.txt",
   "/opengraph-image",
@@ -177,7 +158,7 @@ export async function updateSession(
     return response;
   }
 
-  // En `/`: si la sesión es válida, mandamos a /dashboard. Si la cookie
+  // En `/`: si la sesión es válida, mandamos a /quinielas. Si la cookie
   // estaba pero ya expiró (user=null), servimos la landing igualmente.
   if (base === "/") {
     if (user) {

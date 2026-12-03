@@ -156,7 +156,7 @@ function AlreadyInstalled() {
         {t("aiBody")}
       </p>
       <Link
-        href="/dashboard"
+        href="/quinielas"
         className="mt-8 inline-flex h-12 items-center gap-2 rounded-md bg-[var(--color-arena)] px-6 font-mono text-[0.7rem] uppercase tracking-[0.2em] text-white shadow-[var(--shadow-arena)] transition hover:opacity-90"
       >
         {t("aiCta")} <ArrowRight className="size-4" />
@@ -362,7 +362,7 @@ function Desktop() {
 
       <div className="mt-10 flex items-center justify-center">
         <Link
-          href="/dashboard"
+          href="/quinielas"
           className="inline-flex items-center gap-1.5 font-mono text-[0.6rem] uppercase tracking-[0.28em] text-[var(--color-muted-foreground)] transition hover:text-[var(--color-arena)]"
         >
           {t("deskContinue")} <ExternalLink className="size-3" />

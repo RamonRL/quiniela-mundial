@@ -6,7 +6,7 @@ import { Clock, Target, Trophy } from "lucide-react";
 import { Mascot } from "@/components/v2/mascot";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { WELCOME_CLOSED_EVENT } from "@/components/leagues/league-welcome-dialog";
+import { WELCOME_CLOSED_EVENT } from "@/components/tutorial/auto-start";
 
 /** Bienvenida al entrar (`?bienvenida=1`) o crear (`?bienvenida=creada`) una quiniela. */
 export function WelcomeDialog({ poolName, poolId, mode }: { poolName: string; poolId: number; mode: "marcador" | "solo_ganador" }) {

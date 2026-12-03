@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import { useTutorial } from "./tutorial-provider";
 import { TUTORIAL_REPLAY_KEY } from "./replay-button";
-import { WELCOME_CLOSED_EVENT } from "@/components/leagues/league-welcome-dialog";
+/** Lo emite el diálogo de bienvenida al cerrarse: el tutorial espera a que se cierre. */
+export const WELCOME_CLOSED_EVENT = "qm:league-welcome-closed";
 
 /**
  * Dispara `tutorial.start()` cuando el usuario aterriza en `/dashboard`

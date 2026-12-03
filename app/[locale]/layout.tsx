@@ -13,7 +13,7 @@ import { OrganizationLD, WebApplicationLD } from "@/components/seo/jsonld";
 import { GoogleTag } from "@/components/analytics/google-tag";
 import { Analytics } from "@vercel/analytics/next";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
-import { getMessages, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
@@ -58,16 +58,6 @@ const jetbrains = JetBrains_Mono({
 
 const appName = BRAND.name;
 
-/**
- * Solo las traducciones que usan los componentes cliente de QuiniFut: sin
- * esto se serializaba todo es.json (116 KB, casi todo de la v1) en cada
- * página. Las rutas de la v1 añaden el resto con <FullMessages>.
- */
-const CLIENT_NAMESPACES = ["shell", "ranking", "announcementBar", "tutorial", "install", "installBanner", "login"] as const;
-async function clientMessages() {
-  const all = (await getMessages()) as Record<string, unknown>;
-  return Object.fromEntries(CLIENT_NAMESPACES.filter((n) => n in all).map((n) => [n, all[n]]));
-}
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.url;
 
 // Plantilla "%s · QuiniFut": cada página declara su título corto. Vocabulario
@@ -192,7 +182,7 @@ export default async function RootLayout({
         </noscript>
       </head>
       <body>
-        <NextIntlClientProvider messages={await clientMessages()}>
+        <NextIntlClientProvider>
           <ThemeProvider>
             <NavigationProgress />
             {children}
