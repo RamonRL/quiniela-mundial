@@ -41,8 +41,8 @@ Sentry.init({
     /navigation_performance_logger_android/i,
   ],
 
-  // Add optional integrations for additional features
-  integrations: [Sentry.replayIntegration()],
+  // Replay se carga tarde (abajo): no pesa en la carga inicial (LCP/TBT).
+  integrations: [],
 
   // 10% de trazas en cliente — alineado con server/edge.
   tracesSampleRate: 0.1,
@@ -61,5 +61,18 @@ Sentry.init({
   // https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#sendDefaultPii
   sendDefaultPii: true,
 });
+
+// Session Replay tras la carga completa, desde el CDN de Sentry.
+if (typeof window !== "undefined") {
+  window.addEventListener(
+    "load",
+    () => {
+      Sentry.lazyLoadIntegration("replayIntegration")
+        .then((replay) => Sentry.addIntegration(replay()))
+        .catch(() => {});
+    },
+    { once: true },
+  );
+}
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

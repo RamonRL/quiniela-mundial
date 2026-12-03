@@ -1,10 +1,11 @@
+import { FullMessages } from "@/components/v1-messages";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/guards";
 import { currentLeagueId, getMembershipsForUser } from "@/lib/leagues";
 import { AppHeader } from "@/components/shell/header";
 import { AdminMobileNav, AdminSidebar } from "./admin-sidebar";
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+async function AdminLayoutInner({ children }: { children: React.ReactNode }) {
   const me = await requireAdmin();
   if (me.leagueId == null) {
     redirect("/onboarding");
@@ -31,5 +32,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </main>
       </div>
     </div>
+  );
+}
+
+export default function AdminLayout(props: Parameters<typeof AdminLayoutInner>[0]) {
+  return (
+    <FullMessages>
+      <AdminLayoutInner {...props} />
+    </FullMessages>
   );
 }

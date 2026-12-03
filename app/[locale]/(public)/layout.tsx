@@ -1,3 +1,4 @@
+import { FullMessages } from "@/components/v1-messages";
 import { cookies } from "next/headers";
 import { getCurrentUser } from "@/lib/auth/guards";
 import { currentLeagueId, getMembershipsForUser } from "@/lib/leagues";
@@ -19,7 +20,7 @@ import { getCurrentCalendarStage } from "@/lib/calendar-stage";
  * visitantes vs. logueados (predicciones, ranking, etc. solo cuando
  * `me != null`).
  */
-export default async function PublicLayout({
+async function PublicLayoutInner({
   children,
 }: {
   children: React.ReactNode;
@@ -96,5 +97,13 @@ export default async function PublicLayout({
         />
       </div>
     </div>
+  );
+}
+
+export default function PublicLayout(props: Parameters<typeof PublicLayoutInner>[0]) {
+  return (
+    <FullMessages>
+      <PublicLayoutInner {...props} />
+    </FullMessages>
   );
 }

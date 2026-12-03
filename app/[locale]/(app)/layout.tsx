@@ -1,3 +1,4 @@
+import { FullMessages } from "@/components/v1-messages";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/guards";
@@ -52,7 +53,7 @@ function withTimeout<T>(promise: Promise<T>, fallback: T, label: string): Promis
   });
 }
 
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
+async function AppLayoutInner({ children }: { children: React.ReactNode }) {
   const me = await requireUser();
   // Onboarding guard: si el usuario aún no tiene liga activa (cuenta nueva
   // sin invite cookie consumida) o no ha terminado el paso de perfil
@@ -149,5 +150,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       </TimeZoneProvider>
     </TutorialProvider>
+  );
+}
+
+export default function AppLayout(props: Parameters<typeof AppLayoutInner>[0]) {
+  return (
+    <FullMessages>
+      <AppLayoutInner {...props} />
+    </FullMessages>
   );
 }
