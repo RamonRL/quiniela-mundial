@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/shell/page-header";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/guards";
 import { getPoolForMember } from "@/lib/v2/pools";
@@ -11,11 +11,8 @@ export default async function ChatPage({ params }: { params: Promise<{ poolId: s
   const data = await getPoolForMember(me.id, Number((await params).poolId));
   if (!data) notFound();
   return (
-    <div className="grid gap-3">
-      <Link href={`/quinielas/${data.pool.id}`} className="text-xs text-[var(--color-muted-foreground)] hover:underline">
-        ← {data.pool.name}
-      </Link>
-      <h1 className="text-2xl font-black">Chat</h1>
+    <div className="grid gap-5">
+      <PageHeader eyebrow={data.pool.name} title="Chat" description="El vestidor de tu quiniela." />
       <ChatThread poolId={data.pool.id} canModerate={data.role !== "member"} />
     </div>
   );

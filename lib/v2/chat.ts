@@ -28,6 +28,7 @@ export async function listMessages(poolId: number, userId: string, afterId = 0) 
       deleted: sql<boolean>`${chatMessages.deletedAt} is not null`,
       userId: chatMessages.userId,
       nickname: profiles.nickname,
+      avatarUrl: profiles.avatarUrl,
     })
     .from(chatMessages)
     .innerJoin(profiles, eq(profiles.id, chatMessages.userId))
