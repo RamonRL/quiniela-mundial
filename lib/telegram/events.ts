@@ -14,11 +14,11 @@
  */
 
 import { after } from "next/server";
+import { BRAND } from "@/lib/brand";
 import { escapeHTML, sendTelegramMessage } from "./notify";
 import { isTelegramEventEnabled } from "./settings";
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://quinielamundial.es";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? BRAND.url;
 
 export async function notifyNewUser(args: {
   email: string;
@@ -31,167 +31,9 @@ export async function notifyNewUser(args: {
   const text = [
     "🎉 <b>Nuevo usuario registrado</b>",
     `📧 <code>${escapeHTML(args.email)}</code>${country}${adminTag}`,
-    `<a href="${SITE_URL}/admin/usuarios">Ver en admin</a>`,
+    `<a href="${SITE_URL}/gestion/usuarios?q=${encodeURIComponent(args.email)}">Ver en gestión</a>`,
   ].join("\n");
   await sendTelegramMessage(text);
-}
-
-export async function notifyNewPrivateLeague(args: {
-  id: number;
-  name: string;
-  joinCode: string | null;
-  creatorEmail: string;
-  /** Modo de predicción elegido al crear (etiqueta legible). */
-  modeLabel?: string;
-  /** Plan elegido en el alta (etiqueta legible, p. ej. "Free" o "Pase Empresa"). */
-  planLabel?: string;
-}): Promise<void> {
-  if (!(await isTelegramEventEnabled("league.new"))) return;
-  const code = args.joinCode ? ` · 🔢 <code>${escapeHTML(args.joinCode)}</code>` : "";
-  const meta = [
-    args.modeLabel ? `🎮 ${escapeHTML(args.modeLabel)}` : null,
-    args.planLabel ? `💳 ${escapeHTML(args.planLabel)}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const text = [
-    "🏆 <b>Nueva quiniela privada</b>",
-    `🏷 <b>${escapeHTML(args.name)}</b>${code}`,
-    meta || null,
-    `👤 <code>${escapeHTML(args.creatorEmail)}</code>`,
-    `<a href="${SITE_URL}/admin/ligas/${args.id}">Ver en admin</a>`,
-  ]
-    .filter(Boolean)
-    .join("\n");
-  await sendTelegramMessage(text);
-}
-
-export async function notifyMatchResult(args: {
-  matchId: number;
-  code: string;
-  home: string;
-  away: string;
-  homeScore: number;
-  awayScore: number;
-  stage: string;
-  wentToPens: boolean;
-  homeScorePen: number | null;
-  awayScorePen: number | null;
-}): Promise<void> {
-  if (!(await isTelegramEventEnabled("match.result"))) return;
-  const pens =
-    args.wentToPens && args.homeScorePen != null && args.awayScorePen != null
-      ? ` <i>(pen ${args.homeScorePen}-${args.awayScorePen})</i>`
-      : args.wentToPens
-        ? " <i>(penaltis)</i>"
-        : "";
-  const text = [
-    "⚽ <b>Resultado introducido</b>",
-    `<b>${escapeHTML(args.home)}</b> ${args.homeScore} – ${args.awayScore} <b>${escapeHTML(args.away)}</b>${pens}`,
-    `🎯 <code>${escapeHTML(args.stage.toUpperCase())}</code> · ${escapeHTML(args.code)}`,
-    `<a href="${SITE_URL}/partido/${args.matchId}">Ver partido</a>`,
-  ].join("\n");
-  await sendTelegramMessage(text);
-}
-
-export async function notifyNewChatMessage(args: {
-  leagueName: string;
-  isPublic: boolean;
-  authorEmail: string;
-  authorNickname: string | null;
-  body: string;
-}): Promise<void> {
-  if (!(await isTelegramEventEnabled("chat.message"))) return;
-  const author = args.authorNickname ?? args.authorEmail;
-  const preview =
-    args.body.length > 240 ? `${args.body.slice(0, 240)}…` : args.body;
-  const tag = args.isPublic ? "🌐 pública" : "🔒 privada";
-  const text = [
-    "💬 <b>Nuevo mensaje en chat</b>",
-    `🏆 ${escapeHTML(args.leagueName)} · ${tag}`,
-    `👤 <b>${escapeHTML(author)}</b>`,
-    "",
-    `<i>${escapeHTML(preview)}</i>`,
-    "",
-    `<a href="${SITE_URL}/admin/chat">Moderar</a>`,
-  ].join("\n");
-  // El chat puede ser frecuente — los mensajes llegan silent (sin
-  // notificación push) para no spam.
-  await sendTelegramMessage(text, { silent: true });
-}
-
-export async function notifyNewCommercialLead(args: {
-  id: number;
-  name: string;
-  email: string;
-  company: string | null;
-  expectedMembers: number | null;
-  message: string | null;
-}): Promise<void> {
-  if (!(await isTelegramEventEnabled("lead.new"))) return;
-  const company = args.company ? ` · 🏢 ${escapeHTML(args.company)}` : "";
-  const members =
-    args.expectedMembers != null ? ` · 👥 ${args.expectedMembers}` : "";
-  const message = args.message
-    ? `\n\n<i>${escapeHTML(args.message.slice(0, 600))}</i>`
-    : "";
-  const text = [
-    "💼 <b>Lead comercial</b>",
-    `👤 <b>${escapeHTML(args.name)}</b>${company}${members}`,
-    `📧 <code>${escapeHTML(args.email)}</code>`,
-    message,
-    `<a href="${SITE_URL}/admin/leads">Ver en admin</a>`,
-  ].join("\n");
-  await sendTelegramMessage(text);
-}
-
-export async function notifyPaddleOrder(args: {
-  transactionId: string;
-  productName: string;
-  amountFormatted: string;
-  customerName: string;
-  customerEmail: string;
-  /** Si el webhook resolvió la liga y la subió de tier solo, este
-   * resumen aparece en el aviso para que sepas que NO tienes que tocar
-   * nada. */
-  autoActivation?: {
-    leagueId: number;
-    leagueName: string;
-    resolvedBy: "league_code" | "email" | "created";
-  };
-}): Promise<void> {
-  if (!(await isTelegramEventEnabled("paddle.order"))) return;
-  const headline = args.autoActivation
-    ? "✅ <b>Pase activado automáticamente · Paddle</b>"
-    : "💸 <b>Pago recibido · Paddle</b>";
-
-  const lines = [
-    headline,
-    `🎟 <b>${escapeHTML(args.productName)}</b> · ${escapeHTML(args.amountFormatted)}`,
-    `👤 ${escapeHTML(args.customerName)}`,
-    `📧 <code>${escapeHTML(args.customerEmail)}</code>`,
-  ];
-
-  if (args.autoActivation) {
-    const via =
-      args.autoActivation.resolvedBy === "league_code"
-        ? "código en checkout"
-        : args.autoActivation.resolvedBy === "created"
-          ? "creada al pagar"
-          : "email del comprador";
-    lines.push(
-      `🏆 <b>${escapeHTML(args.autoActivation.leagueName)}</b> (${via})`,
-      `<a href="${SITE_URL}/admin/ligas/${args.autoActivation.leagueId}">Ver liga</a>`,
-    );
-  } else {
-    lines.push(
-      "⚠️ <i>No se pudo asociar a una liga automáticamente — activar a mano.</i>",
-      `<a href="${SITE_URL}/admin/leads">Ver en admin</a>`,
-    );
-  }
-
-  lines.push(`<code>${escapeHTML(args.transactionId)}</code>`);
-  await sendTelegramMessage(lines.join("\n"));
 }
 
 export async function notifyServerError(args: {
