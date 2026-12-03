@@ -44,8 +44,7 @@ Sentry.init({
   // Replay se carga tarde (abajo): no pesa en la carga inicial (LCP/TBT).
   integrations: [],
 
-  // 10% de trazas en cliente — alineado con server/edge.
-  tracesSampleRate: 0.1,
+  // Sin trazas en cliente (excludeTracing en next.config): se miden en servidor.
   // Enable logs to be sent to Sentry
   enableLogs: true,
 

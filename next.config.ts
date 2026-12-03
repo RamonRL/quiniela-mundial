@@ -138,6 +138,17 @@ export default withSentryConfig(withNextIntl(nextConfig), {
   // side errors will fail.
   tunnelRoute: "/monitoring",
 
+  // Peso en el navegador (Lighthouse móvil): Sentry era el bloque de JS más grande.
+  // Replay llega aparte y tarde (instrumentation-client.ts) y las trazas de
+  // rendimiento se miden en servidor.
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeTracing: true,
+    excludeReplayIframe: true,
+    excludeReplayShadowDom: true,
+    excludeReplayWorker: true,
+  },
+
   webpack: {
     // Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)
     // See the following for more information:
