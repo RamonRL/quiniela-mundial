@@ -162,4 +162,4 @@ Sin anuncios en: landing, login, cuenta, ajustes, ampliar/pagos, chat, paso a pa
 2. En Vercel (producción): `NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-…` y
    `NEXT_PUBLIC_ADSENSE_SLOTS={"pool-home-top":"…","pool-home-bottom":"…","ranking":"…","round-top":"…","round-bottom":"…","match-top":"…","match-bottom":"…","public-list":"…"}`.
 3. Redesplegar y comprobar `https://quinifut.com/ads.txt`.
-4. Actualizar la sección "Publicidad" de la política de cookies (`lib/v2/legal-content.ts`).
+4. La política de cookies cambia sola al existir `NEXT_PUBLIC_ADSENSE_CLIENT` (`lib/v2/legal-content.ts`, sección 3): revisarla con el abogado junto al resto de textos legales.

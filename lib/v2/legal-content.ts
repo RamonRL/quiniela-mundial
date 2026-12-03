@@ -11,6 +11,9 @@ import { LEGAL_OWNER } from "@/lib/legal";
 
 export const LEGAL_REVIEWED = false;
 
+/** Con AdSense activado (PUBLICIDAD.md §8) la política de cookies describe los anuncios. */
+const ADS_ENABLED = Boolean(process.env.NEXT_PUBLIC_ADSENSE_CLIENT);
+
 export type LegalSection = { title: string; body: string[] };
 export type LegalDoc = { slug: string; title: string; description: string; sections: LegalSection[] };
 
@@ -199,10 +202,20 @@ export const COOKIES: LegalDoc = {
       body: ["Usamos una analítica de visitas que no instala cookies ni identifica a las personas usuarias."],
     },
     {
-      title: "3. Publicidad",
-      body: [
-        "Actualmente no mostramos publicidad. Si en el futuro la mostramos en el plan gratuito (por ejemplo, con Google), te pediremos el consentimiento previo cuando la ley lo exija mediante un banner que te permitirá aceptar o rechazar cada finalidad, y actualizaremos esta política.",
-      ],
+      title: "3. Medición de campañas y publicidad",
+      body: ADS_ENABLED
+        ? [
+            "Mostramos anuncios de Google AdSense en el plan gratuito. Google y sus socios pueden usar cookies e identificadores para mostrar anuncios, limitar cuántas veces ves uno y medir su rendimiento; si das tu consentimiento, también para personalizarlos según tus intereses.",
+            "En el Espacio Económico Europeo, Reino Unido y Suiza te pedimos el consentimiento previo mediante el banner de privacidad de Google; puedes cambiar tu elección en cualquier momento desde el enlace «Privacidad y cookies» de ese banner. Sin consentimiento, los anuncios no son personalizados.",
+            "Cómo usa Google los datos de los sitios de sus socios: https://policies.google.com/technologies/partner-sites. Puedes desactivar la personalización en https://adssettings.google.com.",
+            "Las quinielas con Pase 20 o superior no muestran anuncios. Dentro de la app no se usa AdSense.",
+            "Usamos además la etiqueta de Google Ads para medir nuestras campañas (por ejemplo, cuántas personas se registran tras ver un anuncio de QuiniFut), con las mismas reglas de consentimiento.",
+          ]
+        : [
+            "No mostramos publicidad en QuiniFut.",
+            "Usamos la etiqueta de Google Ads para medir nuestras campañas (por ejemplo, cuántas personas se registran tras ver un anuncio de QuiniFut). En el Espacio Económico Europeo, Reino Unido y Suiza funciona sin cookies publicitarias hasta que des tu consentimiento.",
+            "Si en el futuro mostramos anuncios en el plan gratuito, te pediremos el consentimiento previo cuando la ley lo exija y actualizaremos esta política.",
+          ],
     },
     {
       title: "4. Cómo gestionarlas",
