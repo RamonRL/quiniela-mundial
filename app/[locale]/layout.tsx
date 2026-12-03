@@ -26,7 +26,7 @@ const dmSans = DM_Sans({
 });
 
 const bigShoulders = Big_Shoulders({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"], // es-MX: á, ñ, ¿, ¡ están en latin; latin-ext duplicaba ficheros
   weight: ["700", "800", "900"],
   variable: "--font-display-loaded",
   display: "swap",
@@ -38,7 +38,7 @@ const bigShoulders = Big_Shoulders({
 // 700 para tener un ExtraBold que dé contraste real en los `<strong>`
 // del cuerpo de las noticias frente al regular 400.
 const monaSans = Mona_Sans({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"], // es-MX: á, ñ, ¿, ¡ están en latin; latin-ext duplicaba ficheros
   // Solo cuerpo editorial (400) y <strong> (800): cada peso extra son 2 ficheros (normal + itálica).
   weight: ["400", "800"],
   style: ["normal", "italic"],

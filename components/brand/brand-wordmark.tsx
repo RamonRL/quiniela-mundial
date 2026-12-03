@@ -26,6 +26,8 @@ export function BrandWordmark({
         width={1200}
         height={319}
         priority={priority}
+        // Se pinta a ≤ 48 px de alto (~180 px de ancho): sin sizes, Next servía la de 1920 px.
+        sizes="(min-width: 1024px) 240px, 180px"
         className={`hidden dark:block ${className ?? ""}`.trim()}
       />
       {/* Light theme: wordmark negro */}
@@ -35,6 +37,8 @@ export function BrandWordmark({
         width={1200}
         height={319}
         priority={priority}
+        // Se pinta a ≤ 48 px de alto (~180 px de ancho): sin sizes, Next servía la de 1920 px.
+        sizes="(min-width: 1024px) 240px, 180px"
         className={`block dark:hidden ${className ?? ""}`.trim()}
       />
     </>
