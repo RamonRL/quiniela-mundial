@@ -7,6 +7,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { matches, pointsLedger, predictions, rounds, teams } from "@/lib/db/schema-v2";
+import { cachedPerPool } from "./pool-cache";
 import { regularStandings } from "./public";
 
 const home = alias(teams, "home");
@@ -47,7 +48,11 @@ export async function heroMatches(seasonId: number, poolId: number, userId: stri
 }
 
 /** Últimos partidos puntuados en la quiniela: cuántos sumaron y quién clavó el marcador. */
-export async function recentActivity(poolId: number) {
+export function recentActivity(poolId: number) {
+  return cachedPerPool("activity", poolId, () => recentActivityFresh(poolId));
+}
+
+async function recentActivityFresh(poolId: number) {
   return db
     .select({
       matchId: matches.id,

@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { competitions, entitlements, poolLeaderboard, poolMembers, pools, seasons } from "@/lib/db/schema-v2";
 import type { Mode } from "@/lib/scoring/quiniela";
+import { cachedPerPool, invalidatePools } from "./pool-cache";
 import { containsMoneyOrPrize, effectiveTier, newInviteToken, newJoinCode, normalizeJoinCode, TIER_MEMBER_LIMIT, type Tier } from "./rules";
 
 export type PoolError = "invalid_name" | "money_or_prize" | "season_closed" | "not_found" | "full";
@@ -72,6 +73,7 @@ export async function joinPool(
     const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(poolMembers).where(eq(poolMembers.poolId, pool.id));
     if (limit != null && n >= limit) return { ok: false as const, error: "full" as const };
     await tx.insert(poolMembers).values({ poolId: pool.id, userId });
+    invalidatePools([pool.id]);
     return { ok: true as const, poolId: pool.id };
   });
 }
@@ -125,7 +127,12 @@ export async function getPoolForMember(userId: string, poolId: number) {
 }
 
 /** Ranking: lectura de la tabla materializada; miembros sin puntos al final. */
-export async function poolRanking(poolId: number) {
+/** Ranking de la quiniela (caché compartida por sus miembros, ver pool-cache). */
+export function poolRanking(poolId: number) {
+  return cachedPerPool("ranking", poolId, () => poolRankingFresh(poolId));
+}
+
+async function poolRankingFresh(poolId: number) {
   return db
     .select({
       userId: poolMembers.userId,

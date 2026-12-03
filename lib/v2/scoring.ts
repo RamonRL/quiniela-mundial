@@ -6,6 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { matches, pointsLedger, pools, predictions } from "@/lib/db/schema-v2";
 import { ledgerRows } from "@/lib/scoring/quiniela";
+import { invalidatePools } from "./pool-cache";
 
 /** Recalcula el ledger del partido y el ranking de las quinielas afectadas. Idempotente. */
 export async function rescoreMatch(matchId: number): Promise<{ rows: number; pools: number }> {
@@ -75,5 +76,6 @@ export async function rebuildLeaderboards(poolIds: number[]) {
     where lb.pool_id = any(${ids})
       and not exists (select 1 from app.pool_members pm where pm.pool_id = lb.pool_id and pm.user_id = lb.user_id)
   `);
+  invalidatePools(poolIds);
 }
 
