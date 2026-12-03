@@ -27,7 +27,8 @@ const dmSans = DM_Sans({
 
 const bigShoulders = Big_Shoulders({
   subsets: ["latin"], // es-MX: á, ñ, ¿, ¡ están en latin; latin-ext duplicaba ficheros
-  weight: ["700", "800", "900"],
+  // Solo el 800 de .font-display: es la fuente de los titulares (el LCP); 700/900 se sintetizan.
+  weight: ["800"],
   variable: "--font-display-loaded",
   display: "swap",
 });
@@ -44,12 +45,15 @@ const monaSans = Mona_Sans({
   style: ["normal", "italic"],
   variable: "--font-editorial-loaded",
   display: "swap",
+  // Secundaria: no compite con el LCP; se descarga cuando un texto la usa.
+  preload: false,
 });
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono-loaded",
   display: "swap",
+  preload: false,
 });
 
 const appName = BRAND.name;
