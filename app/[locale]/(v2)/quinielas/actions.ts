@@ -38,7 +38,7 @@ export async function createPoolAction(_: ActionState, form: FormData): Promise<
     `<b>${escapeHTML(String(form.get("name")).trim())}</b> · #${r.poolId} · ${mode}`,
     `👤 <code>${escapeHTML(me.email ?? me.id)}</code>`,
   ]);
-  redirect(`/quinielas/${r.poolId}`);
+  redirect(`/quinielas/${r.poolId}?bienvenida=creada`);
 }
 
 export async function joinPoolAction(_: ActionState, form: FormData): Promise<ActionState> {
@@ -47,7 +47,7 @@ export async function joinPoolAction(_: ActionState, form: FormData): Promise<Ac
   if (!(await rateLimit(`v2:join:${me.id}`, 20, 3600_000)).ok) return { error: ERRORS.rate_limited };
   const r = await joinPool(me.id, String(form.get("code") ?? ""));
   if (!r.ok) return { error: ERRORS[r.error] };
-  redirect(`/quinielas/${r.poolId}`);
+  redirect(`/quinielas/${r.poolId}?bienvenida=1`);
 }
 
 export async function savePicksAction(poolId: number, picks: PickInput[]): Promise<ActionState> {

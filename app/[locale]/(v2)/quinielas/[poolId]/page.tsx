@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ArrowRight, Crown, Settings2, Sparkles, Target, Trophy } from "lucide-react";
 import { Crest } from "@/components/v2/crest";
 import { HeroScoreboard, type HeroMatch } from "@/components/v2/hero-scoreboard";
 import { Mascot } from "@/components/v2/mascot";
+import { WelcomeDialog } from "@/components/v2/welcome-dialog";
 import { RankMove } from "@/components/v2/ranking";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -265,7 +267,12 @@ export default async function PoolHome({ params }: { params: Promise<{ poolId: s
         </Section>
       )}
 
-      <InviteBox code={pool.joinCode} url={inviteUrl} />
+      <div id="invitar" className="scroll-mt-20">
+        <InviteBox code={pool.joinCode} url={inviteUrl} />
+      </div>
+      <Suspense>
+        <WelcomeDialog poolName={pool.name} poolId={pool.id} mode={pool.mode} />
+      </Suspense>
     </div>
   );
 }
