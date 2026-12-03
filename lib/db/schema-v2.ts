@@ -135,6 +135,8 @@ export const teams = app.table("teams", {
   colorSecondary: text("color_secondary").notNull().default("#f9fafb"),
   countryCode: char("country_code", { length: 2 }),
   providerTeamId: integer("provider_team_id").unique(),
+  /** Ruta del escudo en R2 sin tamaño ni extensión: `crests/{id}` → `{base}/crests/{id}-{64|128|256}.webp`. */
+  crestPath: text("crest_path"),
 });
 
 export const teamAliases = app.table(
@@ -352,6 +354,8 @@ export const poolLeaderboard = app.table(
     exactCount: integer("exact_count").notNull().default(0),
     hitCount: integer("hit_count").notNull().default(0),
     rank: integer("rank").notNull(),
+    /** Puesto antes del último partido puntuado (flechas ▲▼). */
+    prevRank: integer("prev_rank"),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.poolId, t.userId] }), index("pool_leaderboard_rank_idx").on(t.poolId, t.rank)],
@@ -406,3 +410,12 @@ export const chatMessages = app.table(
   },
   (t) => [index("chat_messages_pool_idx").on(t.poolId, t.createdAt)],
 );
+
+/** Preferencias de usuario de la v2 (profiles es de la v1 y no se altera). */
+export const userSettings = app.table("user_settings", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  favoriteTeamId: integer("favorite_team_id").references(() => teams.id, { onDelete: "set null" }),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});

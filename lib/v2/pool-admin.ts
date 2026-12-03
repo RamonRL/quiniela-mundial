@@ -114,6 +114,9 @@ export function departmentRanking(poolId: number) {
       name: poolDepartments.name,
       members: sql<number>`count(${poolMembers.userId})::int`,
       avg: sql<number>`coalesce(round(avg(${poolLeaderboard.points}) filter (where ${poolLeaderboard.hitCount} > 0), 1), 0)::float`,
+      // Después de avg: el orden es por posición.
+      emoji: poolDepartments.emoji,
+      color: poolDepartments.color,
     })
     .from(poolDepartments)
     .leftJoin(poolMembers, eq(poolMembers.departmentId, poolDepartments.id))

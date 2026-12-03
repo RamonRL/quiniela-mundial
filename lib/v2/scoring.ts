@@ -64,7 +64,10 @@ export async function rebuildLeaderboards(poolIds: number[]) {
     from totals
     on conflict (pool_id, user_id) do update
       set points = excluded.points, exact_count = excluded.exact_count,
-          hit_count = excluded.hit_count, rank = excluded.rank, updated_at = now()
+          hit_count = excluded.hit_count, rank = excluded.rank, updated_at = now(),
+          -- Flechas ▲▼: el puesto anterior solo cambia cuando cambia el puesto.
+          prev_rank = case when app.pool_leaderboard.rank <> excluded.rank then app.pool_leaderboard.rank
+                           else app.pool_leaderboard.prev_rank end
   `);
   // Quien ya no es miembro sale del ranking.
   await db.execute(sql`

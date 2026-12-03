@@ -2,6 +2,7 @@
  * Quinielas v2: crear, unirse, listar y ranking. Solo servidor.
  */
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { competitions, entitlements, poolLeaderboard, poolMembers, pools, seasons } from "@/lib/db/schema-v2";
@@ -75,7 +76,12 @@ export async function joinPool(
   });
 }
 
-export async function myPools(userId: string) {
+/**
+ * Quinielas del usuario con lo que pinta el shell (cacheado por petición: el
+ * layout y la página comparten una sola consulta). `pending` = partidos de los
+ * próximos 7 días aún abiertos sin pronóstico.
+ */
+export const myPools = cache(async (userId: string) => {
   return db
     .select({
       id: pools.id,
@@ -85,9 +91,15 @@ export async function myPools(userId: string) {
       role: poolMembers.role,
       seasonName: seasons.name,
       competitionName: competitions.name,
+      competitionSlug: competitions.slug,
       members: sql<number>`(select count(*)::int from app.pool_members x where x.pool_id = app.pools.id)`,
       myRank: poolLeaderboard.rank,
       myPoints: poolLeaderboard.points,
+      announcement: pools.announcement,
+      brandLogoLightUrl: pools.brandLogoLightUrl,
+      pending: sql<number>`(select count(*)::int from app.matches m
+        where m.season_id = app.pools.season_id and m.kickoff_at > now() and m.kickoff_at < now() + interval '7 days'
+          and not exists (select 1 from app.predictions p where p.pool_id = app.pools.id and p.user_id = ${userId}::uuid and p.match_id = m.id))`,
     })
     .from(poolMembers)
     .innerJoin(pools, eq(pools.id, poolMembers.poolId))
@@ -96,7 +108,7 @@ export async function myPools(userId: string) {
     .leftJoin(poolLeaderboard, and(eq(poolLeaderboard.poolId, pools.id), eq(poolLeaderboard.userId, userId)))
     .where(eq(poolMembers.userId, userId))
     .orderBy(asc(pools.createdAt));
-}
+});
 
 /** La quiniela si el usuario es miembro; null si no (no revela si existe). */
 export async function getPoolForMember(userId: string, poolId: number) {
@@ -122,7 +134,9 @@ export async function poolRanking(poolId: number) {
       avatarUrl: profiles.avatarUrl,
       points: sql<number>`coalesce(${poolLeaderboard.points}, 0)`,
       exactCount: sql<number>`coalesce(${poolLeaderboard.exactCount}, 0)`,
+      hitCount: sql<number>`coalesce(${poolLeaderboard.hitCount}, 0)`,
       rank: poolLeaderboard.rank,
+      prevRank: poolLeaderboard.prevRank,
     })
     .from(poolMembers)
     .innerJoin(profiles, eq(profiles.id, poolMembers.userId))

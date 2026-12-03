@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { requireUser } from "@/lib/auth/guards";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { V2Shell, Wordmark } from "@/components/v2/shell";
@@ -30,6 +31,14 @@ export default async function V2Layout({ children }: { children: React.ReactNode
     );
   }
 
-  const pools = await myPools(me.id);
-  return <V2Shell pools={pools.map((p) => ({ id: p.id, name: p.name, brandLogoUrl: p.brandLogoUrl }))}>{children}</V2Shell>;
+  const [pools, jar] = await Promise.all([myPools(me.id), cookies()]);
+  return (
+    <V2Shell
+      pools={pools}
+      user={{ nickname: me.nickname, email: me.email, avatarUrl: me.avatarUrl, isAdmin: me.role === "admin" }}
+      defaultCollapsed={jar.get("qf_sidebar")?.value === "1"}
+    >
+      {children}
+    </V2Shell>
+  );
 }

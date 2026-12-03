@@ -1,6 +1,6 @@
 # QuiniFut v2 — Plan de rework visual y admin
 
-Estado: **propuesta, pendiente de validar** (2026-12-03).
+Estado: **validado** (2026-12-03). En implementación.
 
 Objetivo: recuperar toda la calidad visual y las funciones de Quiniela Mundial que tengan sentido en una app de ligas de clubes, y en algún punto ir más allá. Todo ello **sin romper los dos principios de la v2**:
 
@@ -205,10 +205,10 @@ Orden pensado para que lo más visible (pronosticar, dashboard, ranking) llegue 
 
 ---
 
-## 6. Decisiones pendientes
+## 6. Decisiones (2026-12-03)
 
-1. **Idiomas**: ¿solo español (es-MX)? Recomendado.
-2. **Escudos HD**: ¿clave de pago de TheSportsDB (unos 9 USD/mes, se puede cancelar tras la carga) o carga única manual gratuita?
-3. **Claude**: ¿MCP de operación (sin coste)? ¿Contenido SEO automático y moderación con la API de Claude (coste de pago bajo)?
-4. **Push (V9)**: ¿entra ya, o esperamos a las apps nativas?
-5. **Minijuegos**: ¿se descartan? Recomendado.
+1. **Idiomas**: solo español de México.
+2. **Escudos HD**: carga única gratuita, equipo a equipo (TheSportsDB con clave libre; si no lo encuentra, API-Football).
+3. **Claude**: MCP de operación, sí. Crónicas y previas automáticas **solo si corren sin ningún dispositivo de Ramón**: cron de Vercel + API de Claude (necesita `ANTHROPIC_API_KEY`). Moderación asistida, sí, con la misma clave.
+4. **Push**: se aplaza a las apps nativas (V9 fuera de esta tanda).
+5. **Minijuegos**: descartados de momento.

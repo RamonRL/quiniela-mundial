@@ -13,14 +13,18 @@ const client =
     : null;
 
 export async function publishJson(key: string, data: unknown, cacheControl: string): Promise<boolean> {
+  return publishBytes(key, JSON.stringify(data), "application/json", cacheControl);
+}
+
+export async function publishBytes(key: string, body: BodyInit, contentType: string, cacheControl: string): Promise<boolean> {
   if (!client) {
     console.warn(`[publish] R2 sin configurar; no se publica ${key}`);
     return false;
   }
   const res = await client.fetch(`https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_DATA_BUCKET}/${key}`, {
     method: "PUT",
-    body: JSON.stringify(data),
-    headers: { "content-type": "application/json", "cache-control": cacheControl },
+    body,
+    headers: { "content-type": contentType, "cache-control": cacheControl },
   });
   if (!res.ok) throw new Error(`[publish] ${key}: HTTP ${res.status} ${await res.text()}`);
   return true;
