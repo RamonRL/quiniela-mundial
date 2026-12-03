@@ -222,7 +222,7 @@ export function recentChat(limit = 60) {
     .limit(limit);
 }
 
-export async function adminDeleteMessage(id: number, adminId: string) {
+export async function adminDeleteMessage(id: number, adminId: string | null) {
   await db.update(chatMessages).set({ deletedAt: new Date(), deletedBy: adminId }).where(eq(chatMessages.id, id));
 }
 
