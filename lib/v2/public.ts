@@ -53,6 +53,8 @@ export async function seasonSchedule(seasonId: number) {
       away: away.name,
       homeColor: home.colorPrimary,
       awayColor: away.colorPrimary,
+      homeCrest: home.crestPath,
+      awayCrest: away.crestPath,
       roundSlug: rounds.slug,
       roundName: rounds.name,
       roundOrder: rounds.orderIndex,
@@ -111,9 +113,13 @@ export async function publicMatch(competitionId: number, matchId: number) {
       away: away.name,
       homeColor: home.colorPrimary,
       awayColor: away.colorPrimary,
+      homeCrest: home.crestPath,
+      awayCrest: away.crestPath,
       roundSlug: rounds.slug,
       roundName: rounds.name,
       seasonName: seasons.name,
+      seasonSlug: seasons.slug,
+      seasonId: seasons.id,
     })
     .from(matches)
     .innerJoin(rounds, eq(rounds.id, matches.roundId))

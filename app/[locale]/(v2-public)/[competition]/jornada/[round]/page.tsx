@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { currentSeason, getCompetition, matchPath, seasonSchedule } from "@/lib/v2/public";
+import { CompetitionHeader, CreateCta, MatchRow } from "@/components/v2/public-ui";
+import { currentSeason, getCompetition, seasonSchedule } from "@/lib/v2/public";
 
 export const revalidate = 300;
 
@@ -39,37 +40,30 @@ export default async function JornadaPublicPage({ params }: Props) {
   const fmt = new Intl.DateTimeFormat("es-MX", { timeZone: comp.defaultTz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-1">
-        <h1 className="text-2xl font-black">
-          {ms[0].roundName} · {comp.name} {season.name}
-        </h1>
-        <p className="text-sm text-[var(--color-muted-foreground)]">
-          Horarios del centro de México. <Link className="underline" href={`/${comp.slug}/calendario`}>Calendario completo</Link> ·{" "}
-          <Link className="underline" href={`/${comp.slug}/tabla`}>Tabla general</Link>
-        </p>
-      </div>
-      <ul className="divide-y divide-[var(--color-border)] rounded-lg border border-[var(--color-border)]">
+    <div className="grid gap-6">
+      <CompetitionHeader comp={comp} season={season.name} title={ms[0].roundName} description="Horarios del centro de México. Toca un partido para ver su ficha." />
+      <div className="divide-y divide-[var(--color-border)] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
         {ms.map((m) => (
-          <li key={m.id}>
-            <Link href={matchPath(comp.slug, m)} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2.5 text-sm hover:bg-[var(--color-surface-2)]">
-              <span className="truncate text-right">{m.home ?? "Por definir"}</span>
-              <span className="min-w-20 text-center font-mono font-bold tabular-nums">
-                {m.status === "finished" || m.status === "live" ? `${m.homeScore} - ${m.awayScore}` : fmt.format(m.kickoffAt)}
-                {m.status === "live" && <span className="block text-[10px] text-[var(--color-arena)]">EN VIVO</span>}
-              </span>
-              <span className="truncate">{m.away ?? "Por definir"}</span>
-            </Link>
-          </li>
+          <MatchRow key={m.id} m={m} compSlug={comp.slug} fmt={fmt} />
         ))}
-      </ul>
-      <nav className="flex justify-between text-sm">
-        {prev ? <Link className="underline" href={`/${comp.slug}/jornada/${prev}`}>← Anterior</Link> : <span />}
-        {next ? <Link className="underline" href={`/${comp.slug}/jornada/${next}`}>Siguiente →</Link> : <span />}
+      </div>
+      <nav className="flex justify-between gap-3 font-mono text-[0.65rem] uppercase tracking-[0.2em]">
+        {prev ? (
+          <Link className="rounded-full border border-[var(--color-border)] px-4 py-2 hover:border-[var(--color-arena)]/50" href={`/${comp.slug}/jornada/${prev}`}>
+            ← Anterior
+          </Link>
+        ) : (
+          <span />
+        )}
+        {next ? (
+          <Link className="rounded-full border border-[var(--color-border)] px-4 py-2 hover:border-[var(--color-arena)]/50" href={`/${comp.slug}/jornada/${next}`}>
+            Siguiente →
+          </Link>
+        ) : (
+          <span />
+        )}
       </nav>
-      <p className="rounded-lg bg-[var(--color-surface-2)] p-3 text-sm">
-        ¿Quién gana esta jornada en tu grupo? <Link className="font-semibold underline" href="/quiniela-liga-mx">Crea tu quiniela gratis</Link>.
-      </p>
+      <CreateCta />
     </div>
   );
 }

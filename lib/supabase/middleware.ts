@@ -109,7 +109,7 @@ export async function updateSession(
   const isPublic =
     PUBLIC_PATHS.some((p) => base === p || base.startsWith(`${p}/`)) ||
     // v2: páginas públicas por competición (/liga-mx/calendario, /liga-mx/tabla…)
-    /^\/[a-z0-9-]+\/(calendario|tabla|jornada|partido)(\/|$)/.test(base);
+    /^\/[a-z0-9-]+\/(calendario|tabla|jornada|partido|liguilla|estadisticas)(\/|$)/.test(base);
   if (isPublic) return response;
 
   // Fast-path por presencia de cookie. Si no hay token de auth (Googlebot,

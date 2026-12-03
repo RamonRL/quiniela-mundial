@@ -18,6 +18,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...comps.flatMap((c) => [
       { url: u(`/${c.comp}/calendario`), changeFrequency: "daily" as const, priority: 0.8 },
       { url: u(`/${c.comp}/tabla`), changeFrequency: "daily" as const, priority: 0.8 },
+      { url: u(`/${c.comp}/liguilla`), changeFrequency: "daily" as const, priority: 0.7 },
+      { url: u(`/${c.comp}/estadisticas`), changeFrequency: "weekly" as const, priority: 0.6 },
       ...c.rounds.map((r) => ({ url: u(`/${c.comp}/jornada/${r}`), changeFrequency: "daily" as const, priority: 0.7 })),
       ...c.matches.map((m) => ({ url: u(matchPath(c.comp, m)), lastModified: m.kickoffAt, changeFrequency: "daily" as const, priority: 0.6 })),
     ]),

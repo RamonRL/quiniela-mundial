@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { currentSeason, getCompetition, matchPath, seasonSchedule } from "@/lib/v2/public";
+import { CompetitionHeader, CreateCta, MatchRow } from "@/components/v2/public-ui";
+import { currentSeason, getCompetition, seasonSchedule } from "@/lib/v2/public";
 
 export const revalidate = 300;
 
@@ -29,36 +30,31 @@ export default async function CalendarioPage({ params }: Props) {
   const fmt = new Intl.DateTimeFormat("es-MX", { timeZone: comp.defaultTz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const byRound = Map.groupBy(schedule, (m) => m.roundSlug);
 
+  const next = schedule.find((m) => m.status !== "finished")?.roundSlug;
+
   return (
-    <div className="grid gap-6">
-      <div className="grid gap-1">
-        <h1 className="text-2xl font-black">Calendario {comp.name} · {season.name}</h1>
-        <p className="text-sm text-[var(--color-muted-foreground)]">
-          Horarios del centro de México. <Link className="underline" href={`/${comp.slug}/tabla`}>Ver tabla general</Link>
-        </p>
-      </div>
+    <div className="grid gap-8">
+      <CompetitionHeader comp={comp} season={season.name} active="calendario" title="Calendario" description="Fechas, horarios del centro de México y resultados de todas las jornadas." />
       {[...byRound.values()].map((ms) => (
-        <section key={ms[0].roundSlug} id={ms[0].roundSlug} className="grid gap-2">
-          <h2 className="font-display text-lg font-bold">
-            <Link className="hover:underline" href={`/${comp.slug}/jornada/${ms[0].roundSlug}`}>{ms[0].roundName}</Link>
-          </h2>
-          <ul className="divide-y divide-[var(--color-border)] rounded-lg border border-[var(--color-border)]">
+        <section key={ms[0].roundSlug} id={ms[0].roundSlug} className="grid scroll-mt-20 gap-2">
+          <div className="flex items-center gap-3">
+            <span className={`h-px w-6 ${ms[0].roundSlug === next ? "bg-[var(--color-arena)]" : "bg-[var(--color-border-strong)]"}`} />
+            <h2 className="font-display text-2xl tracking-tight">
+              <Link className="hover:text-[var(--color-arena)]" href={`/${comp.slug}/jornada/${ms[0].roundSlug}`}>
+                {ms[0].roundName}
+              </Link>
+            </h2>
+            {ms[0].roundSlug === next && <span className="rounded-full bg-[var(--color-arena)] px-2 py-0.5 font-mono text-[0.55rem] uppercase tracking-[0.2em] text-white">Ahora</span>}
+            <span className="h-px flex-1 bg-[var(--color-border)]" />
+          </div>
+          <div className="divide-y divide-[var(--color-border)] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
             {ms.map((m) => (
-              <li key={m.id}>
-                <Link href={matchPath(comp.slug, m)} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2.5 text-sm hover:bg-[var(--color-surface-2)]">
-                <span className="truncate text-right">{m.home ?? "Por definir"}</span>
-                <span className="min-w-20 text-center font-mono font-bold tabular-nums">
-                  {m.status === "finished" || m.status === "live" ? `${m.homeScore} - ${m.awayScore}` : fmt.format(m.kickoffAt)}
-                  {m.status === "live" && <span className="block text-[10px] text-[var(--color-arena)]">EN VIVO</span>}
-                  {m.leg && <span className="block text-[10px] font-normal text-[var(--color-muted-foreground)]">{m.leg === 1 ? "Ida" : "Vuelta"}</span>}
-                </span>
-                <span className="truncate">{m.away ?? "Por definir"}</span>
-                </Link>
-              </li>
+              <MatchRow key={m.id} m={m} compSlug={comp.slug} fmt={fmt} />
             ))}
-          </ul>
+          </div>
         </section>
       ))}
+      <CreateCta />
     </div>
   );
 }

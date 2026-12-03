@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { BRAND } from "@/lib/brand";
-import { getCompetition, matchPath, publicMatch } from "@/lib/v2/public";
+import { MatchScoreboard } from "@/components/v2/match-scoreboard";
+import { CreateCta, MatchRow } from "@/components/v2/public-ui";
+import { getCompetition, matchPath, publicMatch, seasonSchedule } from "@/lib/v2/public";
 
 export const revalidate = 300;
 
@@ -41,7 +43,6 @@ export default async function PartidoPage({ params }: Props) {
   if (`/${comp.slug}/partido/${d.slug}` !== path) permanentRedirect(path);
 
   const fmt = new Intl.DateTimeFormat("es-MX", { timeZone: comp.defaultTz, dateStyle: "full", timeStyle: "short" });
-  const played = m.status === "finished" || m.status === "live";
   const ld = {
     "@context": "https://schema.org",
     "@type": "SportsEvent",
@@ -55,49 +56,56 @@ export default async function PartidoPage({ params }: Props) {
     ...(m.away && { awayTeam: { "@type": "SportsTeam", name: m.away } }),
   };
 
+  const round = (await seasonSchedule(m.seasonId)).filter((x) => x.roundSlug === m.roundSlug && x.id !== m.id);
+  const short = new Intl.DateTimeFormat("es-MX", { timeZone: comp.defaultTz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const status = { scheduled: "Por jugarse", live: "En vivo", finished: "Finalizado", postponed: "Aplazado", cancelled: "Cancelado" }[m.status];
+
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      <Link href={`/${comp.slug}/jornada/${m.roundSlug}`} className="text-xs text-[var(--color-muted-foreground)] hover:underline">
+      <Link href={`/${comp.slug}/jornada/${m.roundSlug}`} className="font-mono text-[0.62rem] uppercase tracking-[0.2em] text-[var(--color-muted-foreground)] hover:text-[var(--color-arena)]">
         ← {m.roundName} · {comp.name} {m.seasonName}
       </Link>
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-xl border border-[var(--color-border)] p-5">
-        <h1 className="contents">
-          <span className="text-right text-lg font-black">{m.home ?? "Por definir"}</span>
-          <span className="sr-only"> vs </span>
-          <span className="text-center font-mono text-3xl font-black tabular-nums">{played ? `${m.homeScore} - ${m.awayScore}` : "vs"}</span>
-          <span className="text-lg font-black">{m.away ?? "Por definir"}</span>
-        </h1>
-      </div>
-      <dl className="grid gap-1 text-sm">
-        <div>
-          <dt className="inline font-semibold">Fecha: </dt>
-          <dd className="inline">{fmt.format(m.kickoffAt)} (centro de México)</dd>
-        </div>
-        <div>
-          <dt className="inline font-semibold">Estado: </dt>
-          <dd className="inline">
-            {{ scheduled: "Por jugarse", live: `En vivo${m.minute ? ` · ${m.minute}'` : ""}`, finished: "Finalizado", postponed: "Aplazado", cancelled: "Cancelado" }[m.status]}
-          </dd>
-        </div>
-        {m.leg && (
-          <div>
-            <dt className="inline font-semibold">Eliminatoria: </dt>
-            <dd className="inline">{m.leg === 1 ? "Partido de ida" : "Partido de vuelta"}</dd>
+      <h1 className="sr-only">
+        {m.home ?? "Por definir"} vs {m.away ?? "Por definir"}
+      </h1>
+      <MatchScoreboard
+        match={{
+          id: m.id,
+          kickoffAt: m.kickoffAt.toISOString(),
+          status: m.status,
+          minute: m.minute,
+          score: m.homeScore != null && m.awayScore != null ? { home: m.homeScore, away: m.awayScore } : null,
+          pens: m.homePens != null && m.awayPens != null ? { home: m.homePens, away: m.awayPens } : null,
+        }}
+        home={{ name: m.home, crest: m.homeCrest, color: m.homeColor }}
+        away={{ name: m.away, crest: m.awayCrest, color: m.awayColor }}
+        label={`${m.roundName}${m.leg ? ` · ${m.leg === 1 ? "Ida" : "Vuelta"}` : ""}`}
+        liveUrl={process.env.NEXT_PUBLIC_DATA_BASE_URL ? `${process.env.NEXT_PUBLIC_DATA_BASE_URL}/v1/${comp.slug}/${m.seasonSlug}/live.json` : null}
+      />
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {[
+          ["Fecha", fmt.format(m.kickoffAt)],
+          ["Estado", status],
+          ["Torneo", `${comp.name} ${m.seasonName}`],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 last:col-span-2 sm:last:col-span-1">
+            <dt className="font-mono text-[0.58rem] uppercase tracking-[0.24em] text-[var(--color-muted-foreground)]">{k}</dt>
+            <dd className="text-sm first-letter:uppercase">{v}</dd>
           </div>
-        )}
-        {m.homePens != null && m.awayPens != null && (
-          <div>
-            <dt className="inline font-semibold">Penales: </dt>
-            <dd className="inline">
-              {m.homePens} - {m.awayPens}
-            </dd>
-          </div>
-        )}
+        ))}
       </dl>
-      <p className="rounded-lg bg-[var(--color-surface-2)] p-3 text-sm">
-        ¿Cómo queda? <Link className="font-semibold underline" href="/quiniela-liga-mx">Haz tu quiniela con amigos</Link> y compara pronósticos. {BRAND.disclaimer}
-      </p>
+      {round.length > 0 && (
+        <section className="grid gap-2">
+          <h2 className="font-mono text-[0.62rem] uppercase tracking-[0.28em] text-[var(--color-muted-foreground)]">Más partidos de la {m.roundName.toLowerCase()}</h2>
+          <div className="divide-y divide-[var(--color-border)] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+            {round.map((x) => (
+              <MatchRow key={x.id} m={x} compSlug={comp.slug} fmt={short} />
+            ))}
+          </div>
+        </section>
+      )}
+      <CreateCta />
     </div>
   );
 }

@@ -44,7 +44,7 @@ function Side({ team, align, big }: { team: Team; align: "start" | "end"; big: b
   return (
     <div className={cn("flex min-w-0 flex-col items-center gap-2 text-center", align === "end" && "")}>
       <Crest name={team.name} crestPath={team.crest} color={team.color} size={big ? 72 : 48} />
-      <span className={cn("line-clamp-2 max-w-full break-words font-display leading-tight tracking-tight", big ? "text-base sm:text-2xl" : "text-sm")}>{team.name}</span>
+      <span className={cn("line-clamp-2 max-w-full break-words font-display !leading-[1.1] tracking-tight", big ? "text-base sm:text-2xl" : "text-sm")}>{team.name}</span>
     </div>
   );
 }
