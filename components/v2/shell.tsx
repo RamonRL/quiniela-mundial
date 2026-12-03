@@ -135,6 +135,7 @@ function SideGroup({ title, items, active, collapsed }: { title: string; items: 
           <Link
             key={item.href}
             href={item.href}
+            data-tutorial-id={item.label === "Pronosticar" ? "nav-pronosticar" : undefined}
             title={collapsed ? item.label : undefined}
             aria-label={collapsed ? item.label : undefined}
             aria-current={on ? "page" : undefined}
@@ -200,7 +201,7 @@ function PoolSwitcher({ pools, pool }: { pools: ShellPool[]; pool: ShellPool | n
   if (!pool) return null;
   return (
     <DropdownMenu modal={false}>
-      <DropdownMenuTrigger className="group flex min-w-0 max-w-[60vw] items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm outline-none transition hover:border-[var(--color-arena)]/40 focus-visible:ring-2 focus-visible:ring-[var(--color-arena)] sm:max-w-xs">
+      <DropdownMenuTrigger data-tutorial-id="league-switcher" className="group flex min-w-0 max-w-[60vw] items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm outline-none transition hover:border-[var(--color-arena)]/40 focus-visible:ring-2 focus-visible:ring-[var(--color-arena)] sm:max-w-xs">
         <span className="size-2 shrink-0 rounded-full bg-[var(--color-arena)] shadow-[var(--shadow-arena)]" />
         <span className="truncate font-semibold">{pool.name}</span>
         <ChevronDown className="size-4 shrink-0 text-[var(--color-muted-foreground)] transition group-data-[state=open]:rotate-180" />
@@ -283,7 +284,7 @@ function BottomNav({ nav }: { nav: ReturnType<typeof useNav> }) {
       {primary.map((item) => {
         const on = item.href === nav.active;
         return (
-          <Link key={item.href} href={item.href} aria-current={on ? "page" : undefined} className={cn(cell, on ? "text-[var(--color-arena)]" : "text-[var(--color-muted-foreground)]")}>
+          <Link key={item.href} href={item.href} data-tutorial-id={item.label === "Pronosticar" ? "nav-pronosticar-mobile" : undefined} aria-current={on ? "page" : undefined} className={cn(cell, on ? "text-[var(--color-arena)]" : "text-[var(--color-muted-foreground)]")}>
             {on && <span aria-hidden className="absolute top-0 h-0.5 w-12 rounded-b bg-[var(--color-arena)]" />}
             <span className="relative">
               <item.icon className="size-5" />

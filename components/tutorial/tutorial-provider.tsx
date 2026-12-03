@@ -68,8 +68,11 @@ const SAFE_BOTTOM_OFFSET = 96;
 export function TutorialProvider({
   children,
   mode,
+  steps: customSteps,
 }: {
   children: React.ReactNode;
+  /** Pasos propios (QuiniFut v2); si no, los del modo de la liga (v1). */
+  steps?: ReadonlyArray<TutorialStep>;
   /** Modo de la liga activa — decide qué variante del tutorial se muestra. */
   mode?: TutorialMode | string | null;
 }) {
@@ -84,7 +87,7 @@ export function TutorialProvider({
   const completedRef = useRef(false);
 
   // Pasos según el modo de la liga activa (Completo / Marcador / Solo Ganador).
-  const steps = useMemo(() => getTutorialSteps(mode), [mode]);
+  const steps = useMemo(() => customSteps ?? getTutorialSteps(mode), [customSteps, mode]);
 
   const step: TutorialStep | null = isOpen ? steps[stepIndex] ?? null : null;
   const totalSteps = steps.length;

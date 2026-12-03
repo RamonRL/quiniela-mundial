@@ -11,7 +11,7 @@ export function RoundStrip({ rounds, active, base }: { rounds: { slug: string; n
     ref.current?.scrollIntoView({ inline: "center", block: "nearest" });
   }, [active]);
   return (
-    <nav aria-label="Jornadas" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-0 lg:px-0">
+    <nav aria-label="Jornadas" data-tutorial-id="v2-rounds" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-0 lg:px-0">
       <ol className="flex snap-x gap-2 pb-1">
         {rounds.map((r) => {
           const on = r.slug === active;

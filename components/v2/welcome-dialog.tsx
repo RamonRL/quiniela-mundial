@@ -6,6 +6,7 @@ import { Clock, Target, Trophy } from "lucide-react";
 import { Mascot } from "@/components/v2/mascot";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { WELCOME_CLOSED_EVENT } from "@/components/leagues/league-welcome-dialog";
 
 /** Bienvenida al entrar (`?bienvenida=1`) o crear (`?bienvenida=creada`) una quiniela. */
 export function WelcomeDialog({ poolName, poolId, mode }: { poolName: string; poolId: number; mode: "marcador" | "solo_ganador" }) {
@@ -15,7 +16,11 @@ export function WelcomeDialog({ poolName, poolId, mode }: { poolName: string; po
   const kind = params.get("bienvenida");
   if (!kind) return null;
   const created = kind === "creada";
-  const close = () => router.replace(created ? `${path}#invitar` : path, { scroll: created });
+  const close = () => {
+    router.replace(created ? `${path}#invitar` : path, { scroll: created });
+    // Tras la bienvenida arranca el tutorial (si toca).
+    window.dispatchEvent(new Event(WELCOME_CLOSED_EVENT));
+  };
   const steps = [
     { icon: Target, text: mode === "marcador" ? "Pronostica el marcador de cada partido: 5 pts si lo clavas, hasta 1 si te acercas." : "Elige local, empate o visita en cada partido: 1 pt por acierto." },
     { icon: Clock, text: "Puedes cambiar tus pronósticos hasta que empiece cada partido." },

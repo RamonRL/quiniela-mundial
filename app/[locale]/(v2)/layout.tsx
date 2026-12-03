@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { requireUser } from "@/lib/auth/guards";
 import { Mascot } from "@/components/v2/mascot";
 import { V2Shell, Wordmark } from "@/components/v2/shell";
+import { TutorialHost } from "@/components/v2/tutorial-host";
 import { BRAND } from "@/lib/brand";
 import { myPools } from "@/lib/v2/pools";
 import { NicknameForm } from "./cuenta/nickname-form";
@@ -39,12 +40,14 @@ export default async function V2Layout({ children }: { children: React.ReactNode
 
   const [pools, jar] = await Promise.all([myPools(me.id), cookies()]);
   return (
-    <V2Shell
-      pools={pools}
-      user={{ nickname: me.nickname, email: me.email, avatarUrl: me.avatarUrl, isAdmin: me.role === "admin" }}
-      defaultCollapsed={jar.get("qf_sidebar")?.value === "1"}
-    >
-      {children}
-    </V2Shell>
+    <TutorialHost pools={pools.map((p) => ({ id: p.id, mode: p.mode }))} completedAt={me.tutorialCompletedAt?.toISOString() ?? null}>
+      <V2Shell
+        pools={pools}
+        user={{ nickname: me.nickname, email: me.email, avatarUrl: me.avatarUrl, isAdmin: me.role === "admin" }}
+        defaultCollapsed={jar.get("qf_sidebar")?.value === "1"}
+      >
+        {children}
+      </V2Shell>
+    </TutorialHost>
   );
 }

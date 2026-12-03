@@ -211,6 +211,7 @@ export function PicksForm({
         return (
           <article
             key={r.id}
+            data-tutorial-id={i === 0 ? "v2-picks" : undefined}
             style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
             className={cn(
               "rise-in relative grid gap-4 overflow-hidden rounded-xl border bg-[var(--color-surface)] p-4",

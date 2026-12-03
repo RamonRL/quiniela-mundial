@@ -63,7 +63,7 @@ export function HeroScoreboard({ matches: initial, liveUrl, mode, tz, poolId }: 
   const isLive = live.length > 0;
 
   return (
-    <section className={cn("relative overflow-hidden rounded-2xl border bg-[var(--color-surface)]", isLive ? "border-[var(--color-arena)]/60 shadow-[var(--shadow-arena)]" : "border-[var(--color-border)]")}>
+    <section data-tutorial-id="v2-hero" className={cn("relative overflow-hidden rounded-2xl border bg-[var(--color-surface)]", isLive ? "border-[var(--color-arena)]/60 shadow-[var(--shadow-arena)]" : "border-[var(--color-border)]")}>
       <div aria-hidden className={cn("spotlight pointer-events-none absolute inset-0", isLive ? "opacity-100" : "opacity-60")} />
       <div aria-hidden className="pitch-grid pointer-events-none absolute inset-0 opacity-[0.06]" />
       <div className="relative grid gap-5 p-5 sm:p-7">

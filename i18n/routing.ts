@@ -10,6 +10,9 @@ export const routing = defineRouting({
   locales: ["es", "en", "fr", "pt"],
   defaultLocale: "es",
   localePrefix: "as-needed",
+  // QuiniFut es solo es-MX: no se redirige por Accept-Language ni cookie.
+  // (en/fr/pt siguen declarados mientras exista código de la v1.)
+  localeDetection: false,
 });
 
 export type Locale = (typeof routing.locales)[number];

@@ -16,7 +16,7 @@ import { requireUser } from "@/lib/auth/guards";
  */
 export async function markTutorialCompleted(): Promise<{ ok: true }> {
   const me = await requireUser();
-  if (me.tutorialCompletedAt) return { ok: true };
+  // Sin atajo "ya visto": quien vio el tour de la v1 debe quedar marcado con la fecha del de QuiniFut.
   await db
     .update(profiles)
     .set({ tutorialCompletedAt: new Date() })
