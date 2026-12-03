@@ -24,12 +24,12 @@ export default async function OpenGraphImage() {
           gap: 40,
           background: OG_COLORS.bg,
           color: "#ffffff",
-          fontFamily: "DM Sans",
+          fontFamily: "DMSans",
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logoUrl} width={840} height={223} alt="" />
-        <div style={{ fontSize: 44, fontFamily: "Big Shoulders Display", fontWeight: 800, letterSpacing: 1 }}>
+        <div style={{ fontSize: 44, fontFamily: "BigShoulders", fontWeight: 900, letterSpacing: 1 }}>
           Quiniela Liga MX con tus amigos
         </div>
         <div style={{ fontSize: 28, color: "#c9ccd3" }}>{`Gratis y sin apuestas · Ranking en vivo · ${BRAND.domain}`}</div>

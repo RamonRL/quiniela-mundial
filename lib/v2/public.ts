@@ -118,6 +118,8 @@ export async function publicMatch(competitionId: number, matchId: number) {
       roundSlug: rounds.slug,
       roundName: rounds.name,
       seasonName: seasons.name,
+      homeProviderId: home.providerTeamId,
+      awayProviderId: away.providerTeamId,
       seasonSlug: seasons.slug,
       seasonId: seasons.id,
     })
