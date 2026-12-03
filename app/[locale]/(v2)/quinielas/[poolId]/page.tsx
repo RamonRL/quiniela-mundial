@@ -7,6 +7,7 @@ import { InstallBanner } from "@/components/install/install-banner";
 import { Crest } from "@/components/v2/crest";
 import { HeroScoreboard, type HeroMatch } from "@/components/v2/hero-scoreboard";
 import { Mascot } from "@/components/v2/mascot";
+import { NotesBoard } from "@/components/v2/notes-board";
 import { WelcomeDialog } from "@/components/v2/welcome-dialog";
 import { RankMove } from "@/components/v2/ranking";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -269,6 +270,8 @@ export default async function PoolHome({ params }: { params: Promise<{ poolId: s
           </ol>
         </Section>
       )}
+
+      <NotesBoard />
 
       <div id="invitar" className="scroll-mt-20">
         <InviteBox code={pool.joinCode} url={inviteUrl} />

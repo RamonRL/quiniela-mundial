@@ -11,6 +11,7 @@ const TABS = [
   ["/gestion/usuarios", "Usuarios"],
   ["/gestion/chat", "Chat"],
   ["/gestion/pagos", "Pagos y leads"],
+  ["/gestion/novedades", "Novedades"],
   ["/gestion/competiciones", "Competiciones"],
   ["/gestion/sistema", "Sistema"],
 ] as const;

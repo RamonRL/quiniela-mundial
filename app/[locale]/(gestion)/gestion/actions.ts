@@ -23,6 +23,7 @@ import { db } from "@/lib/db";
 import { competitions } from "@/lib/db/schema-v2";
 import { eq } from "drizzle-orm";
 import type { Tier } from "@/lib/v2/rules";
+import { createNote, deleteNote, NOTE_TYPES, setNotePublished, type NoteType } from "@/lib/v2/notes";
 
 const TIERS: Tier[] = ["team-20", "team-50", "team-100", "team-250", "enterprise"];
 const num = (v: FormDataEntryValue | null) => Number(v);
@@ -161,4 +162,34 @@ export async function notificationsAction(form: FormData) {
   await setTelegramNotificationSettings(settings);
   await audit(me.id, "v2.notifications.update", settings);
   revalidatePath("/gestion/sistema");
+}
+
+export async function createNoteAction(form: FormData) {
+  const me = await requireAdmin();
+  const type = String(form.get("type")) as NoteType;
+  const title = String(form.get("title") ?? "").trim().slice(0, 80);
+  const body = String(form.get("body") ?? "").trim().slice(0, 600);
+  if (!NOTE_TYPES.includes(type) || title.length < 3 || body.length < 3) return;
+  await createNote(type, title, body, form.get("publish") === "on");
+  await audit(me.id, "v2.note.create", { type, title });
+  revalidatePath("/gestion/novedades");
+}
+
+export async function publishNoteAction(form: FormData) {
+  const me = await requireAdmin();
+  const id = num(form.get("id"));
+  if (!Number.isInteger(id)) return;
+  const publish = form.get("publish") === "1";
+  await setNotePublished(id, publish);
+  await audit(me.id, publish ? "v2.note.publish" : "v2.note.unpublish", { id });
+  revalidatePath("/gestion/novedades");
+}
+
+export async function deleteNoteAction(form: FormData) {
+  const me = await requireAdmin();
+  const id = num(form.get("id"));
+  if (!Number.isInteger(id)) return;
+  await deleteNote(id);
+  await audit(me.id, "v2.note.delete", { id });
+  revalidatePath("/gestion/novedades");
 }
