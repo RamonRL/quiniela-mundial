@@ -1,3 +1,4 @@
+import { AdSlot } from "@/components/v2/ad-slot";
 import { notFound } from "next/navigation";
 import { ListOrdered } from "lucide-react";
 import { EmptyState } from "@/components/shell/empty-state";
@@ -32,6 +33,7 @@ export default async function RankingPage({ params }: { params: Promise<{ poolId
       )}
       {started && <Podium rows={rows} meId={me.id} playerBase={playerBase} />}
       {started && <MyPosition rows={rows} meId={me.id} href={`${playerBase}/${me.id}`} />}
+      <AdSlot placement="ranking" hideAds={canUse(tier, "no_ads")} />
       <Standings rows={rows} meId={me.id} playerBase={playerBase} />
 
       {depts.length > 0 && (

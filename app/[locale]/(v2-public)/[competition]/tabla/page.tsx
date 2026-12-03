@@ -1,3 +1,4 @@
+import { AdSlot } from "@/components/v2/ad-slot";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Crest } from "@/components/v2/crest";
@@ -95,6 +96,7 @@ export default async function TablaPage({ params }: Props) {
           ))}
         </ul>
       )}
+      <AdSlot placement="public-list" />
       <CreateCta />
     </div>
   );

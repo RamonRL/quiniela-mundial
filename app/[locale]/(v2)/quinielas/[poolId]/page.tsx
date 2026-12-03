@@ -1,3 +1,4 @@
+import { AdSlot } from "@/components/v2/ad-slot";
 import Link from "next/link";
 import { Suspense } from "react";
 import { headers } from "next/headers";
@@ -16,6 +17,7 @@ import { requireUser } from "@/lib/auth/guards";
 import { cachedStandings, heroMatches, recentActivity } from "@/lib/v2/dashboard";
 import { getPoolForMember, myPools, poolRanking } from "@/lib/v2/pools";
 import { cn, initials } from "@/lib/utils";
+import { canUse } from "@/lib/v2/rules";
 import { InviteBox } from "./invite-box";
 
 export const metadata = { robots: { index: false } };
@@ -39,7 +41,8 @@ export default async function PoolHome({ params }: { params: Promise<{ poolId: s
   const poolId = Number((await params).poolId);
   const data = Number.isInteger(poolId) ? await getPoolForMember(me.id, poolId) : null;
   if (!data) notFound();
-  const { pool, season, competition, memberLimit, role } = data;
+  const { pool, season, competition, memberLimit, role, tier } = data;
+  const hideAds = canUse(tier, "no_ads");
 
   const [ranking, hero, activity, standings, mine] = await Promise.all([
     poolRanking(pool.id),
@@ -128,6 +131,8 @@ export default async function PoolHome({ params }: { params: Promise<{ poolId: s
         poolId={pool.id}
         liveUrl={process.env.NEXT_PUBLIC_DATA_BASE_URL ? `${process.env.NEXT_PUBLIC_DATA_BASE_URL}/v1/${competition.slug}/${season.slug}/live.json` : null}
       />
+
+      <AdSlot placement="pool-home-top" hideAds={hideAds} />
 
       <InstallBanner />
 
@@ -247,6 +252,8 @@ export default async function PoolHome({ params }: { params: Promise<{ poolId: s
           )}
         </Section>
       </div>
+
+      <AdSlot placement="pool-home-bottom" hideAds={hideAds} />
 
       {standings.length > 0 && (
         <Section

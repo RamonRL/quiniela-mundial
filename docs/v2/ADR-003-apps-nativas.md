@@ -48,3 +48,10 @@ Hay dos variantes de Capacitor:
 - Proyectos `ios/` y `android/` en el repo (`apps/mobile/` con `capacitor.config.ts`).
 - Cuentas: Apple Developer (99 $/año) y Google Play (25 $ una vez). **Coste nuevo, necesito tu OK en la Fase 3.**
 - La PWA web sigue existiendo (manifest actual adaptado a QuiniFut).
+
+## Anuncios dentro de la app
+
+La web oculta AdSense cuando el user agent contiene `QuiniFutApp` (`components/v2/ad-slot.tsx`): AdSense no se permite en
+WebViews. La app de Capacitor debe configurar `appendUserAgent: "QuiniFutApp/<versión>"` en `capacitor.config.ts`; los
+anuncios dentro de la app irán con AdMob (plugin nativo), en las mismas ubicaciones y con las mismas reglas (sin anuncios con
+Pase 20+). Ver PUBLICIDAD.md §8.

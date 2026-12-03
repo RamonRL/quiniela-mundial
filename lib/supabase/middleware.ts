@@ -79,6 +79,7 @@ const PUBLIC_PATHS = [
   "/news-sitemap.xml",
   "/feed.xml",
   "/robots.txt",
+  "/ads.txt",
   "/opengraph-image",
   "/twitter-image",
   "/icon.png",

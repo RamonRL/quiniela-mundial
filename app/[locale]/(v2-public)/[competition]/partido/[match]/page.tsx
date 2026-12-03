@@ -1,3 +1,4 @@
+import { AdSlot } from "@/components/v2/ad-slot";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -83,6 +84,7 @@ export default async function PartidoPage({ params }: Props) {
         label={`${m.roundName}${m.leg ? ` · ${m.leg === 1 ? "Ida" : "Vuelta"}` : ""}`}
         liveUrl={process.env.NEXT_PUBLIC_DATA_BASE_URL ? `${process.env.NEXT_PUBLIC_DATA_BASE_URL}/v1/${comp.slug}/${m.seasonSlug}/live.json` : null}
       />
+      <AdSlot placement="match-top" />
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {[
           ["Fecha", fmt.format(m.kickoffAt)],
@@ -105,6 +107,7 @@ export default async function PartidoPage({ params }: Props) {
           </div>
         </section>
       )}
+      <AdSlot placement="match-bottom" />
       <CreateCta />
     </div>
   );

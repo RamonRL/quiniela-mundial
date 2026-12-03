@@ -1,3 +1,4 @@
+import { AdSlot } from "@/components/v2/ad-slot";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -78,6 +79,7 @@ export default async function LiguillaPage({ params }: Props) {
           </div>
         </div>
       )}
+      <AdSlot placement="public-list" />
       <CreateCta />
     </div>
   );

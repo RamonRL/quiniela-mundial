@@ -127,3 +127,39 @@ Eventos: `sign_up`, `create_pool`, `join_pool`, `purchase` (con valor y moneda).
 > Thank you for your time.
 
 (Versión en español disponible si la cuenta opera en español.)
+
+## 8. Anuncios en la web (AdSense): preparado y apagado
+
+Implementado el 2026-12-03, **sin activar**. Mientras no exista `NEXT_PUBLIC_ADSENSE_CLIENT` no se pinta ningún hueco, no
+se carga el script de AdSense y `/ads.txt` responde 404.
+
+**Piezas**
+- `components/v2/ad-slot.tsx` — `<AdSlot placement hideAds>`. Solo bloques manuales; alto reservado (sin CLS); script con
+  `lazyOnload` y solo en páginas con hueco; sin refresco (un anuncio por montaje). No se pinta:
+  - en quinielas con Pase 20 o superior (`canUse(tier, "no_ads")`);
+  - dentro de la app nativa (user agent con `QuiniFutApp`, ver ADR-003): AdSense no se permite en WebViews; allí irá AdMob.
+- `app/ads.txt/route.ts` — se genera a partir del ID de editor.
+- Consent Mode v2 en `components/analytics/google-tag.tsx`: todo denegado por defecto en EEE, Reino Unido y Suiza. El banner
+  lo pone la CMP de Google ("Privacidad y mensajes" de AdSense) al activarla en la consola: no requiere código.
+
+**Ubicaciones** (nunca entre partidos ni junto a controles de pronóstico):
+
+| Ubicación (`placement`) | Página | Formato |
+|---|---|---|
+| `pool-home-top` | Portada de quiniela, tras el marcador | Banner 100 px |
+| `pool-home-bottom` | Portada de quiniela, antes de la tabla | Libre |
+| `ranking` | Ranking, tras el podio | Libre |
+| `round-top` | Jornada, bajo la tira de jornadas (separado del formulario) | Banner 100 px |
+| `round-bottom` | Jornada, tras el último partido y lejos del botón de guardar | Libre |
+| `match-top` / `match-bottom` | Ficha pública de partido | Banner / libre |
+| `public-list` | Calendario (cada 3 jornadas), tabla, jornada pública, Liguilla, estadísticas | Libre |
+
+Sin anuncios en: landing, login, cuenta, ajustes, ampliar/pagos, chat, paso a paso, invitación y `/gestion`.
+
+**Para activar** (cuando Google apruebe la cuenta):
+1. En AdSense: crear un bloque de anuncios por ubicación, bloquear categorías sensibles (§5), desactivar los anuncios
+   automáticos (anclados e intersticiales taparían la barra inferior) y activar el mensaje de consentimiento (CMP) para EEE/RU.
+2. En Vercel (producción): `NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-…` y
+   `NEXT_PUBLIC_ADSENSE_SLOTS={"pool-home-top":"…","pool-home-bottom":"…","ranking":"…","round-top":"…","round-bottom":"…","match-top":"…","match-bottom":"…","public-list":"…"}`.
+3. Redesplegar y comprobar `https://quinifut.com/ads.txt`.
+4. Actualizar la sección "Publicidad" de la política de cookies (`lib/v2/legal-content.ts`).

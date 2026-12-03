@@ -1,3 +1,4 @@
+import { AdSlot } from "@/components/v2/ad-slot";
 import Link from "next/link";
 import { Footprints } from "lucide-react";
 import { RoundStrip } from "@/components/v2/round-strip";
@@ -8,7 +9,7 @@ import { PicksForm } from "./picks-form";
 export const metadata = { title: "Pronosticar", robots: { index: false } };
 
 export default async function RoundPage({ params }: { params: Promise<{ poolId: string; round: string }> }) {
-  const { pool, competition, round, rounds, matches, rows, openIds, importFrom, tz, liveUrl } = await loadRound(params);
+  const { pool, competition, round, rounds, matches, rows, openIds, importFrom, tz, liveUrl, hideAds } = await loadRound(params);
   return (
     <div className="grid gap-5">
       <header className="grid gap-4">
@@ -37,6 +38,8 @@ export default async function RoundPage({ params }: { params: Promise<{ poolId: 
         </div>
         <RoundStrip rounds={rounds.map((r) => ({ slug: r.slug, name: r.name, done: r.pending === 0 }))} active={round} base={`/quinielas/${pool.id}/jornada`} />
       </header>
+      {/* Separado del formulario: su botón fijo de guardar queda lejos del anuncio. */}
+      <AdSlot placement="round-top" hideAds={hideAds} className="mb-6" />
       <PicksForm
         poolId={pool.id}
         mode={pool.mode}
@@ -45,6 +48,8 @@ export default async function RoundPage({ params }: { params: Promise<{ poolId: 
         importFrom={importFrom}
         liveUrl={liveUrl}
       />
+      {/* Lejos del botón fijo de guardar: nunca entre partidos ni pegado a controles. */}
+      <AdSlot placement="round-bottom" hideAds={hideAds} className="mt-10" />
     </div>
   );
 }

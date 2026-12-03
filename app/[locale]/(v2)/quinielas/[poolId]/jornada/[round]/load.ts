@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/guards";
 import { getPoolForMember } from "@/lib/v2/pools";
+import { canUse } from "@/lib/v2/rules";
 import { closedPicksOfPool, deadlines, importCandidate, myPicks, roundMatches, seasonRounds } from "@/lib/v2/predictions";
 import type { MatchRow } from "./picks-form";
 
@@ -48,5 +49,6 @@ export async function loadRound(params: Promise<{ poolId: string; round: string 
   });
 
   const liveUrl = process.env.NEXT_PUBLIC_DATA_BASE_URL ? `${process.env.NEXT_PUBLIC_DATA_BASE_URL}/v1/${competition.slug}/${season.slug}/live.json` : null;
-  return { pool, season, competition, round, rounds, matches, rows, openIds, importFrom, tz, liveUrl };
+  const hideAds = canUse(data.tier, "no_ads");
+  return { pool, season, competition, round, rounds, matches, rows, openIds, importFrom, tz, liveUrl, hideAds };
 }
