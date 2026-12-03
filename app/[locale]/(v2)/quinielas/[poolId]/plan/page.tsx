@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/shell/page-header";
 import { requireUser } from "@/lib/auth/guards";
 import { getPoolForMember } from "@/lib/v2/pools";
 import { TIER_MEMBER_LIMIT, type Tier } from "@/lib/v2/rules";
@@ -7,13 +8,13 @@ import { paddlePriceForTier } from "@/lib/v2/entitlements";
 import { paddleClientToken, paddlePublicEnv } from "@/lib/paddle";
 import { UpgradeOptions } from "./upgrade-options";
 
-export const metadata = { title: "Ampliar quiniela · QuiniFut", robots: { index: false } };
+export const metadata = { title: "Ampliar quiniela", robots: { index: false } };
 
-const PLANS: { tier: Tier; extra: string }[] = [
-  { tier: "team-20", extra: "Sin anuncios para todos" },
-  { tier: "team-50", extra: "Departamentos, anuncio fijado y exportar ranking" },
-  { tier: "team-100", extra: "Todo lo anterior + logo de tu empresa" },
-  { tier: "team-250", extra: "Todo lo anterior, hasta 250 personas" },
+const PLANS: { tier: Tier; name: string; features: string[] }[] = [
+  { tier: "team-20", name: "Pase 20", features: ["Sin anuncios para todos"] },
+  { tier: "team-50", name: "Pase 50", features: ["Sin anuncios", "Departamentos con su ranking", "Anuncio fijado", "Exportar ranking (CSV)"] },
+  { tier: "team-100", name: "Pase 100", features: ["Todo lo del Pase 50", "Logo de tu empresa en la app"] },
+  { tier: "team-250", name: "Pase 250", features: ["Todo lo del Pase 100", "Ideal para empresas grandes"] },
 ];
 
 export default async function PlanPage({ params }: { params: Promise<{ poolId: string }> }) {
@@ -28,28 +29,22 @@ export default async function PlanPage({ params }: { params: Promise<{ poolId: s
     priceId: paddlePriceForTier(p.tier),
   }));
 
+  const current = tier === "free" ? "Gratis" : (PLANS.find((p) => p.tier === tier)?.name ?? tier);
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-1">
-        <Link href={`/quinielas/${pool.id}`} className="text-xs text-[var(--color-muted-foreground)] hover:underline">← {pool.name}</Link>
-        <h1 className="text-2xl font-black">Ampliar la quiniela</h1>
-        <p className="text-sm text-[var(--color-muted-foreground)]">
-          Plan actual: {tier === "free" ? "Gratis" : tier} · hasta {memberLimit ?? "∞"} participantes. Pago único por torneo.
-        </p>
-      </div>
+    <div className="grid gap-6">
+      <PageHeader
+        eyebrow={pool.name}
+        title="Ampliar"
+        description={`Plan actual: ${current} · hasta ${memberLimit ?? "∞"} participantes. Pago único por torneo, sin suscripción.`}
+      />
       {!canManage ? (
-        <p className="text-sm">Solo quien administra la quiniela puede ampliarla.</p>
+        <p className="rounded-xl border border-dashed border-[var(--color-border)] p-4 text-sm">Solo quien administra la quiniela puede ampliarla.</p>
       ) : (
-        <UpgradeOptions
-          poolId={pool.id}
-          options={options}
-          clientToken={paddleClientToken()}
-          environment={paddlePublicEnv()}
-        />
+        <UpgradeOptions poolId={pool.id} options={options} clientToken={paddleClientToken()} environment={paddlePublicEnv()} />
       )}
-      <p className="text-xs text-[var(--color-muted-foreground)]">
-        Pagas por funciones del software (más participantes y herramientas para grupos). QuiniFut no gestiona apuestas, dinero entre
-        usuarios ni premios. Para más de 250 personas, <Link className="underline" href="/contacto">contáctanos</Link>.
+      <p className="font-editorial text-xs italic text-[var(--color-muted-foreground)]">
+        Pagas por funciones del software (más participantes y herramientas para grupos). QuiniFut no gestiona apuestas, dinero entre usuarios ni premios. Para más de 250
+        personas, <Link className="underline" href="/contacto">contáctanos</Link>.
       </p>
     </div>
   );

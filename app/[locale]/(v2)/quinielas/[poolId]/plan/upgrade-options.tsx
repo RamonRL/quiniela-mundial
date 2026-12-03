@@ -4,11 +4,13 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { initializePaddle, type Paddle } from "@paddle/paddle-js";
 import { toast } from "sonner";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { Tier } from "@/lib/v2/rules";
 import { confirmUpgradeAction, startUpgradeAction } from "./actions";
 
-type Option = { tier: Tier; members: number; extra: string; priceId: string | null };
+type Option = { tier: Tier; name: string; members: number; features: string[]; priceId: string | null };
 
 export function UpgradeOptions({
   poolId,
@@ -64,17 +66,48 @@ export function UpgradeOptions({
     });
   }
 
-  if (!options.length) return <p className="text-sm">Ya tienes el plan más alto. Para más participantes, contáctanos.</p>;
+  if (!options.length) return <p className="rounded-xl border border-dashed border-[var(--color-border)] p-4 text-sm">Ya tienes el plan más alto. Para más participantes, contáctanos.</p>;
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
-      {options.map((o) => (
-        <li key={o.tier} className="grid gap-2 rounded-xl border border-[var(--color-border)] p-4">
-          <p className="font-display text-lg font-bold">Hasta {o.members} participantes</p>
-          <p className="text-sm text-[var(--color-muted-foreground)]">{o.extra}</p>
-          <p className="font-mono text-xl font-black">{(o.priceId && prices[o.priceId]) || "…"}</p>
-          <Button onClick={() => buy(o.tier)} disabled={pending || !paddle || !o.priceId}>Ampliar</Button>
-        </li>
-      ))}
+    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {options.map((o, i) => {
+        const featured = o.tier === "team-50";
+        return (
+          <li
+            key={o.tier}
+            style={{ animationDelay: `${i * 60}ms` }}
+            className={cn(
+              "rise-in relative flex flex-col gap-4 overflow-hidden rounded-2xl border bg-[var(--color-surface)] p-5",
+              featured ? "border-[var(--color-arena)] shadow-[var(--shadow-arena)]" : "border-[var(--color-border)]",
+            )}
+          >
+            {featured && <div aria-hidden className="halftone pointer-events-none absolute inset-0 opacity-[0.06]" />}
+            {featured && (
+              <span className="absolute right-3 top-3 rounded-full bg-[var(--color-arena)] px-2 py-0.5 font-mono text-[0.55rem] uppercase tracking-[0.2em] text-white">Más elegido</span>
+            )}
+            <div className="relative">
+              <p className="font-mono text-[0.6rem] uppercase tracking-[0.28em] text-[var(--color-muted-foreground)]">{o.name}</p>
+              <p className="font-display text-5xl leading-none tabular">
+                {o.members}
+                <span className="ml-1 text-base text-[var(--color-muted-foreground)]">personas</span>
+              </p>
+            </div>
+            <ul className="relative grid flex-1 content-start gap-1.5 text-sm">
+              {o.features.map((f) => (
+                <li key={f} className="flex items-start gap-2">
+                  <Check className="mt-0.5 size-4 shrink-0 text-[var(--color-arena)]" />
+                  {f}
+                </li>
+              ))}
+            </ul>
+            <div className="relative grid gap-2">
+              <p className={cn("font-display text-3xl tabular", featured && "text-[var(--color-arena)] glow-arena")}>{(o.priceId && prices[o.priceId]) || "…"}</p>
+              <Button onClick={() => buy(o.tier)} disabled={pending || !paddle || !o.priceId} variant={featured ? "default" : "outline"} size="lg">
+                Elegir {o.name}
+              </Button>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
