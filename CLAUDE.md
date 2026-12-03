@@ -65,4 +65,4 @@ Each mutating page directory has an `actions.ts` (`"use server"`): guard first, 
 `@/` resolves to the repository root (`tsconfig.json`, `vitest.config.ts`).
 
 ### Supabase clients
-`createSupabaseServerClient()` (Server Components / Actions / Route Handlers), `createSupabaseServiceClient()` (service role: Storage uploads, admin), `createSupabaseBrowserClient()` (Client Components).
+`createSupabaseServerClient()` (Server Components / Actions / Route Handlers), `createSupabaseServiceClient()` (service role: Storage uploads, admin). No browser client: the app talks to Supabase only from the server.
