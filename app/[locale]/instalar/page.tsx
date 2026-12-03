@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { BrandWordmark } from "@/components/brand/brand-wordmark";
 import { InstallExperience } from "@/components/install/install-experience";
 
 /**
@@ -35,8 +36,7 @@ export default async function InstalarPage() {
             href="/"
             className="inline-flex items-center gap-2 font-display text-lg tracking-tight text-[var(--color-foreground)]"
           >
-            <span aria-hidden className="text-[var(--color-arena)]">●</span>
-            Quiniela Mundial
+            <BrandWordmark priority className="h-8 w-auto" />
           </Link>
           <Link
             href="/"

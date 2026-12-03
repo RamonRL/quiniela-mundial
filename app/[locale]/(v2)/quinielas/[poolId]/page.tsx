@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ArrowRight, Crown, Settings2, Sparkles, Target, Trophy } from "lucide-react";
+import { InstallBanner } from "@/components/install/install-banner";
 import { Crest } from "@/components/v2/crest";
 import { HeroScoreboard, type HeroMatch } from "@/components/v2/hero-scoreboard";
 import { Mascot } from "@/components/v2/mascot";
@@ -126,6 +127,8 @@ export default async function PoolHome({ params }: { params: Promise<{ poolId: s
         poolId={pool.id}
         liveUrl={process.env.NEXT_PUBLIC_DATA_BASE_URL ? `${process.env.NEXT_PUBLIC_DATA_BASE_URL}/v1/${competition.slug}/${season.slug}/live.json` : null}
       />
+
+      <InstallBanner />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Link

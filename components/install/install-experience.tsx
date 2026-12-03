@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import Image from "next/image";
 import Link from "next/link";
 import {
   Apple,
@@ -20,8 +19,9 @@ import {
   Smartphone,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { BRAND } from "@/lib/brand";
 
-const PWA_URL = "https://quinielamundial.es/instalar";
+const PWA_URL = `${BRAND.url}/instalar`;
 
 /**
  * Evento del navegador para PWA install. Tipado mínimo porque
@@ -40,7 +40,7 @@ type Platform =
   | "desktop"
   | "unknown";
 
-const APP_URL = "quinielamundial.es";
+const APP_URL = BRAND.domain;
 
 function detectPlatform(): Platform {
   if (typeof navigator === "undefined" || typeof window === "undefined") {
@@ -488,14 +488,11 @@ function HomeScreenPreview({ caption }: { caption: string }) {
             aria-hidden
             className="halftone pointer-events-none absolute inset-0 opacity-[0.06]"
           />
-          <Image
-            src="/install-preview-ios.jpg"
-            alt="Icono de Quiniela Mundial en la pantalla de inicio"
-            width={180}
-            height={200}
-            className="relative h-auto w-[140px] sm:w-[160px]"
-            priority={false}
-          />
+          <div className="relative grid justify-items-center gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icon.png" alt={`Icono de ${BRAND.name} en la pantalla de inicio`} width={96} height={96} className="size-24 rounded-[22px] shadow-[var(--shadow-elev-2)]" />
+            <span className="text-sm font-medium text-white">{BRAND.name}</span>
+          </div>
         </div>
       </div>
     </div>
