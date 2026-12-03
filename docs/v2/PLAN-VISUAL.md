@@ -1,6 +1,6 @@
 # QuiniFut v2 — Plan de rework visual y admin
 
-Estado: **validado** (2026-12-03). En implementación.
+Estado: **implementado** (2026-12-03): V1–V8 y V10. Pendiente: crónicas/moderación con la API de Claude (falta la clave), novedades y patrocinadores. V9 (push) aplazada a las apps nativas.
 
 Objetivo: recuperar toda la calidad visual y las funciones de Quiniela Mundial que tengan sentido en una app de ligas de clubes, y en algún punto ir más allá. Todo ello **sin romper los dos principios de la v2**:
 

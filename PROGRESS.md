@@ -1,6 +1,6 @@
 # QuiniFut v2 — Estado
 
-Última actualización: 2026-12-02. Rama `v2`. El estado final del Mundial está en el tag `mundial-2026`.
+Última actualización: 2026-12-03. Rama `v2`. El estado final del Mundial está en el tag `mundial-2026`.
 Plan y decisiones: [`docs/v2/PLAN.md`](docs/v2/PLAN.md).
 
 ## Fase 0 — Preparación ✅
@@ -37,11 +37,15 @@ Hecho:
 - [x] SEO: páginas públicas de jornada y partido (JSON-LD SportsEvent, URL canónica con 308), sitemap y robots de QuiniFut.
 - [x] Avisos de Telegram: quiniela nueva y pase activado (reutiliza `lib/telegram`; no-op sin `TELEGRAM_*`).
 - [x] Centroamérica configurada y **deshabilitada** (CR, GT, HN, SV, PA): 100 % de fixtures mapeados en staging. Para habilitar: verificar cobertura en directo de la temporada y poner `enabled: true`.
+- [x] **Rework visual** (docs/v2/PLAN-VISUAL.md, fases V1–V8 y V10): shell, escudos HD en R2, pronosticar y paso a paso, portada con marcador en vivo, ranking con podio y perfil, onboarding/tutorial/instalar con la mascota, ajustes premium, chat, páginas públicas (Liguilla, estadísticas, ficha de partido en vivo), OG con escudos, imagen «mi jornada», landing, admin `/gestion` y MCP de operación (`/api/admin/mcp`).
+- [x] Fix de BD: semáforo de consultas (Supavisor colgaba con más consultas que conexiones). Caché por quiniela del ranking y la actividad. Navegación a 200 páginas/s con p95 523 ms (docs/v2/loadtest/2026-12-03-navegacion.md).
 - [ ] Prueba en sombra con las semifinales del Apertura (tarea programada 3–6 dic; log en `%LOCALAPPDATA%\quinifut\sync-sombra.log`).
 
 Pendiente (orden aproximado):
 - [ ] Revisión legal de los textos; marcar `LEGAL_REVIEWED = true`.
 - [ ] Clausura 2027 cuando el proveedor lo publique (el cron diario lo recogerá).
 - [ ] Lanzamiento: merge a `main`, quinifut.com → Vercel, 301 desde quinielamundial.es, archivo estático del Mundial, precios live en Paddle.
-- [ ] Patrocinadores (tabla `pool_sponsors` sin UI) y OG dinámicas por quiniela.
+- [ ] Patrocinadores (tabla `pool_sponsors` sin UI) y "Novedades" (notas de cambios) en la portada.
+- [ ] Crónicas y previas automáticas + moderación con la API de Claude: necesita `ANTHROPIC_API_KEY`.
+- [ ] Variables para el lanzamiento: `MCP_ADMIN_TOKEN` (conector de Claude), `ADMIN_EMAILS` en Vercel.
 - [ ] Fase 3 apps nativas (ADR-003): necesita cuenta Apple Developer / Google Play y un Mac para compilar iOS.

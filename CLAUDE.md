@@ -18,6 +18,10 @@ The repo is being turned into **QuiniFut** (Liga MX + Centroamérica). Plan and 
 - **Scripts**: `pnpm db:v2:seed-season <comp> <season>`, `pnpm db:v2:sync [--once|--until ISO]`, `scripts/v2/check-coverage.ts`.
 - **Content rule**: no betting/prize vocabulary anywhere (`docs/v2/PUBLICIDAD.md`); user texts go through `containsMoneyOrPrize`.
 - **Drizzle raw SQL gotcha**: don't pass `Date` objects inside raw `sql\`\`` templates (postgres.js fails); use column operators (`gte`, `lte`) or `.toISOString()`.
+- **BD y Supavisor**: `lib/db/index.ts` limita las consultas en vuelo a `max` con un semáforo. Sin él, más consultas simultáneas que conexiones se quedan colgadas para siempre con Supavisor en modo transacción. No lo quites ni subas `max` sin repetir `loadtest/navigate.js`.
+- **Caché por quiniela**: ranking y actividad van por `cachedPerPool` (`lib/v2/pool-cache.ts`, 30 s, tag `pool:<id>`); `rebuildLeaderboards` y `joinPool` invalidan. Lo que sea igual para todos los miembros, por ahí.
+- **UI v2**: `components/v2/*` (shell, `Crest`, `Mascot`, ranking, hero, winner-picker…). Escudos: `teams.crest_path` → WebP en R2 (`pnpm db:v2:crests`). Textos en español (es-MX), sin detección de idioma; los componentes cliente solo reciben los namespaces de `CLIENT_NAMESPACES` (`app/[locale]/layout.tsx`).
+- **Admin v2**: `/gestion` (no el `/admin` de la v1) y MCP de operación en `/api/admin/mcp` (token `MCP_ADMIN_TOKEN`). Acciones auditadas.
 - **Drizzle subquery gotcha**: in single-table selects `${table.col}` renders UNQUALIFIED (`"id"`); inside a raw correlated subquery it binds to the inner table. Write the qualified name (`app.pools.id`). Also computed fields have no alias: order by position (`sql`4 desc``).
 
 ## Commands
