@@ -36,12 +36,14 @@ declare global {
 // guardados/s, el pico de instancias agotó las 200 conexiones de cliente de
 // Supavisor (EMAXCONN) en staging Micro; con 2 por instancia cabe el doble
 // de instancias y las consultas del guardado duran milisegundos.
-const client =
+// En `next build` muchas páginas se prerenderizan en paralelo y consultan la
+// BD: con 2 conexiones hacían cola >60 s y el build fallaba.
+const MAX = process.env.NEXT_PHASE === "phase-production-build" ? 10 : 2;
+
+const raw =
   globalThis.__pg ??
   postgres(connectionString, {
-    // En `next build` muchas páginas se prerenderizan en paralelo y consultan la
-    // BD: con 2 conexiones hacían cola >60 s y el build fallaba.
-    max: process.env.NEXT_PHASE === "phase-production-build" ? 10 : 2,
+    max: MAX,
     prepare: false,
     connect_timeout: 5,
     idle_timeout: 5,
@@ -52,7 +54,56 @@ const client =
     },
   });
 
-globalThis.__pg = client;
+globalThis.__pg = raw;
+
+/**
+ * Semáforo de consultas: como mucho MAX en vuelo; el resto espera AQUÍ, no
+ * encolado dentro de las conexiones de postgres.js. Con Supavisor en modo
+ * transacción, más consultas que conexiones (p. ej. 10 con max 2) se quedaban
+ * colgadas para siempre y envenenaban el pool de la instancia (reproducido
+ * 2026-12-03; con el semáforo, 30 consultas sobre 2 conexiones en <1 s).
+ */
+function limiter(n: number) {
+  let active = 0;
+  const waiting: (() => void)[] = [];
+  return async <T>(run: () => Promise<T>): Promise<T> => {
+    if (active >= n) await new Promise<void>((r) => waiting.push(r));
+    active++;
+    try {
+      return await run();
+    } finally {
+      active--;
+      waiting.shift()?.();
+    }
+  };
+}
+const slot = limiter(MAX);
+
+// Drizzle usa `client.unsafe(q, p)` (a veces con `.values()`) y `client.begin(...)`.
+// El resto de la API pasa tal cual. Las consultas dentro de una transacción van
+// por la conexión reservada de `begin` y no pasan por el semáforo.
+const client = new Proxy(raw, {
+  get(target, prop, receiver) {
+    if (prop === "unsafe") {
+      return (query: string, params?: unknown[]) => {
+        const exec = (values: boolean) =>
+          slot(() => {
+            const q = target.unsafe(query, params as never[]);
+            return (values ? q.values() : q) as unknown as Promise<unknown>;
+          });
+        // Perezoso, como el PendingQuery original: solo se ejecuta al await o con .values().
+        return {
+          then: (ok: (v: unknown) => unknown, ko?: (e: unknown) => unknown) => exec(false).then(ok, ko),
+          values: () => exec(true),
+        };
+      };
+    }
+    if (prop === "begin") {
+      return (...args: unknown[]) => slot(() => (target.begin as (...a: unknown[]) => Promise<unknown>)(...args));
+    }
+    return Reflect.get(target, prop, receiver);
+  },
+}) as typeof raw;
 
 export const db = drizzle(client, { schema, casing: "snake_case" });
 export type Database = typeof db;
