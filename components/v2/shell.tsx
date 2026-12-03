@@ -97,7 +97,7 @@ function useNav(pools: ShellPool[], user: ShellUser) {
   ];
   const account: NavItem[] = [
     { href: "/cuenta", label: "Mi cuenta", icon: UserRound },
-    ...(user.isAdmin ? [{ href: "/admin/v2", label: "Admin", icon: ShieldCheck }] : []),
+    ...(user.isAdmin ? [{ href: "/gestion", label: "Admin", icon: ShieldCheck }] : []),
   ];
   // Activo = el href más largo que encaja (Inicio no gana a sus subpáginas).
   const all = [...poolItems, ...general, ...account];
@@ -254,7 +254,7 @@ function UserMenu({ user }: { user: ShellUser }) {
         </DropdownMenuItem>
         {user.isAdmin && (
           <DropdownMenuItem asChild>
-            <Link href="/admin/v2">
+            <Link href="/gestion">
               <ShieldCheck className="size-4" /> Admin
             </Link>
           </DropdownMenuItem>
