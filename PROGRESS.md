@@ -45,7 +45,9 @@ Pendiente (orden aproximado):
 - [ ] Revisión legal de los textos; marcar `LEGAL_REVIEWED = true`.
 - [ ] Clausura 2027 cuando el proveedor lo publique (el cron diario lo recogerá).
 - [ ] Lanzamiento: merge a `main`, quinifut.com → Vercel, 301 desde quinielamundial.es, archivo estático del Mundial, precios live en Paddle.
-- [ ] Patrocinadores (tabla `pool_sponsors` sin UI) y "Novedades" (notas de cambios) en la portada.
+- [x] Novedades en la portada (`/gestion/novedades`).
+- [ ] Patrocinadores por quiniela (tabla `pool_sponsors` sin UI): falta decidir en qué pase.
+- [ ] Lighthouse móvil ≥ 90: queda el JS base (~450 KB). Detalle en docs/v2/loadtest/2026-12-03-navegacion.md.
 - [ ] Crónicas y previas automáticas + moderación con la API de Claude: necesita `ANTHROPIC_API_KEY`.
 - [ ] Variables para el lanzamiento: `MCP_ADMIN_TOKEN` (conector de Claude), `ADMIN_EMAILS` en Vercel.
 - [ ] Fase 3 apps nativas (ADR-003): necesita cuenta Apple Developer / Google Play y un Mac para compilar iOS.

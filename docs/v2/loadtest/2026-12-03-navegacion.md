@@ -32,3 +32,19 @@ todos los miembros de una quiniela: ahora van en caché compartida de 30 s por q
 sesión hace ahora ~5 consultas indexadas; con muchos miembros de la misma quiniela, bastantes menos.
 
 Criterio propio del escenario: p95 < 1,2 s y errores < 0,1 %. Cumplido con holgura a 200 páginas/s.
+
+## Lighthouse móvil (preview, simulación 4G; varía ±8 puntos entre ejecuciones)
+
+| Página | Antes | Después | LCP | TBT |
+|---|---|---|---|---|
+| `/` | 75 | 70–78 | 4,9 s | ~150–370 ms |
+| `/liga-mx/calendario` | 57 | 78–87 | 3,6 s | ~90–210 ms |
+| `/liga-mx/partido/…` | 71 | 73–79 | 5,1 s | ~100–330 ms |
+
+Accesibilidad 95–96, buenas prácticas 96–100. SEO solo falla en previews (`noindex` y robots.txt tras la protección).
+
+Hecho: no serializar todo `es.json` al cliente (116 KB), Session Replay de Sentry diferido, etiqueta de Google
+Ads con `lazyOnload`, fuentes sin `latin-ext`, menos pesos y solo las del LCP precargadas (252 → 131 KB), logo con
+`sizes` (servía 1920 px).
+
+Pendiente para llegar a 90: el JavaScript base (~450 KB: Next/React, Sentry, sonner, next-intl, analítica).
