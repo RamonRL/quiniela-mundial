@@ -27,7 +27,7 @@ const dmSans = DM_Sans({
 
 const bigShoulders = Big_Shoulders({
   subsets: ["latin", "latin-ext"],
-  weight: ["500", "700", "800", "900"],
+  weight: ["700", "800", "900"],
   variable: "--font-display-loaded",
   display: "swap",
 });
@@ -39,7 +39,8 @@ const bigShoulders = Big_Shoulders({
 // del cuerpo de las noticias frente al regular 400.
 const monaSans = Mona_Sans({
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700", "800"],
+  // Solo cuerpo editorial (400) y <strong> (800): cada peso extra son 2 ficheros (normal + itálica).
+  weight: ["400", "800"],
   style: ["normal", "italic"],
   variable: "--font-editorial-loaded",
   display: "swap",
