@@ -49,18 +49,16 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 const PODIUM = {
   1: {
-    order: "sm:order-2",
-    height: "sm:min-h-[21rem]",
+    height: "pt-0 sm:min-h-[21rem]",
     border: "border-[var(--color-arena)]/60 bg-[color-mix(in_oklch,var(--color-arena)_4%,var(--color-surface))]",
     accent: "text-[var(--color-arena)] glow-arena",
     icon: Crown,
     iconClass: "text-[var(--color-arena)]",
     ring: "ring-4 ring-[var(--color-arena)]",
     label: "Oro",
-    avatar: "size-28 sm:size-36",
+    avatar: "size-16 sm:size-36",
   },
   2: {
-    order: "sm:order-1",
     height: "sm:min-h-[18.5rem]",
     border: "border-[var(--color-border-strong)] bg-[color-mix(in_oklch,var(--color-foreground)_3%,var(--color-surface))]",
     accent: "text-[var(--color-foreground)]",
@@ -68,10 +66,9 @@ const PODIUM = {
     iconClass: "text-[var(--color-foreground)]/70",
     ring: "ring-2 ring-[var(--color-border-strong)]",
     label: "Plata",
-    avatar: "size-24 sm:size-28",
+    avatar: "size-14 sm:size-28",
   },
   3: {
-    order: "sm:order-3",
     height: "sm:min-h-[17rem]",
     border: "border-[var(--color-border)] bg-[var(--color-surface)]",
     accent: "text-[color-mix(in_oklch,var(--color-arena)_50%,var(--color-muted-foreground))]",
@@ -79,47 +76,50 @@ const PODIUM = {
     iconClass: "text-[color-mix(in_oklch,var(--color-arena)_50%,var(--color-muted-foreground))]",
     ring: "ring-2 ring-[color-mix(in_oklch,var(--color-arena)_40%,var(--color-border-strong))]",
     label: "Bronce",
-    avatar: "size-20 sm:size-24",
+    avatar: "size-12 sm:size-24",
   },
 } as const;
 
+const order = { 1: "order-2", 2: "order-1", 3: "order-3" } as const;
+
 function PodiumCard({ pos, row, href, isMe }: { pos: 1 | 2 | 3; row: RankRow; href: string; isMe: boolean }) {
-  const l = PODIUM[pos];
+  // Tamaño por puesto en el podio; medalla por posición real (empates).
+  const l = { ...PODIUM[pos], ...(() => { const m = PODIUM[Math.min(3, row.rank ?? pos) as 1 | 2 | 3]; return { icon: m.icon, iconClass: m.iconClass, label: m.label, accent: m.accent, ring: m.ring }; })() };
   const Icon = l.icon;
   return (
     <Link
       href={href}
       className={cn(
-        "rise-in group relative flex flex-col overflow-hidden rounded-xl border p-5 transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-elev-2)]",
-        l.order,
+        "rise-in group relative flex flex-col overflow-hidden rounded-xl border p-3 transition-all sm:p-5 hover:-translate-y-0.5 hover:shadow-[var(--shadow-elev-2)]",
+        order[pos],
         l.height,
         l.border,
         isMe && "ring-2 ring-[var(--color-arena)]/40 ring-offset-2 ring-offset-[var(--color-bg)]",
       )}
     >
       {pos === 1 && <div className="halftone pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden />}
-      <span className={cn("relative font-display leading-none tabular", pos === 1 ? "text-6xl sm:text-7xl" : "text-5xl sm:text-6xl", l.accent)}>{row.rank ?? pos}</span>
-      <div className="absolute right-4 top-4 flex flex-col items-end gap-1">
-        <Icon className={cn("size-6", l.iconClass)} />
-        <span className={cn("font-mono text-[0.55rem] uppercase tracking-[0.28em]", l.iconClass)}>{l.label}</span>
+      <span className={cn("relative font-display leading-none tabular", pos === 1 ? "text-4xl sm:text-7xl" : "text-3xl sm:text-6xl", l.accent)}>{row.rank ?? pos}</span>
+      <div className="absolute right-2 top-2 flex flex-col items-end gap-1 sm:right-4 sm:top-4">
+        <Icon className={cn("size-5 sm:size-6", l.iconClass)} />
+        <span className={cn("hidden font-mono text-[0.55rem] uppercase tracking-[0.28em] sm:inline", l.iconClass)}>{l.label}</span>
       </div>
-      <div className="relative flex flex-1 flex-col items-center justify-center gap-3 py-3">
+      <div className="relative flex flex-1 flex-col items-center justify-center gap-2 py-2 sm:gap-3 sm:py-3">
         <Avatar className={cn("border-2 border-[var(--color-border-strong)]", l.avatar, l.ring)}>
           {row.avatarUrl ? <AvatarImage src={row.avatarUrl} alt="" /> : null}
           <AvatarFallback className="font-display text-3xl tracking-tight">{initials(nameOf(row))}</AvatarFallback>
         </Avatar>
         <div className="max-w-full px-2 text-center">
-          <p className={cn("truncate font-display tracking-tight", pos === 1 ? "text-xl sm:text-2xl" : "text-lg sm:text-xl")}>{nameOf(row)}</p>
+          <p className={cn("truncate font-display tracking-tight", pos === 1 ? "text-base sm:text-2xl" : "text-sm sm:text-xl")}>{nameOf(row)}</p>
           {isMe && <p className="mt-0.5 font-mono text-[0.6rem] uppercase tracking-[0.32em] text-[var(--color-arena)]">Tú</p>}
         </div>
       </div>
       <div className="relative flex items-end justify-between gap-2 border-t border-dashed border-[var(--color-border)] pt-3">
         <div>
-          <p className="font-mono text-[0.6rem] uppercase tracking-[0.28em] text-[var(--color-muted-foreground)]">Puntos</p>
-          <p className={cn("font-display tabular tracking-tight", pos === 1 ? "text-4xl sm:text-5xl" : "text-3xl sm:text-4xl", l.accent)}>{row.points}</p>
+          <p className="hidden font-mono text-[0.6rem] uppercase tracking-[0.28em] text-[var(--color-muted-foreground)] sm:block">Puntos</p>
+          <p className={cn("font-display tabular tracking-tight", pos === 1 ? "text-3xl sm:text-5xl" : "text-2xl sm:text-4xl", l.accent)}>{row.points}</p>
         </div>
         <div className="text-right font-mono text-[0.6rem] uppercase tracking-[0.18em] text-[var(--color-muted-foreground)]">
-          <p>{row.exactCount} exactos</p>
+          <p className="hidden sm:block">{row.exactCount} exactos</p>
           <RankMove rank={row.rank} prevRank={row.prevRank} />
         </div>
       </div>
@@ -130,11 +130,11 @@ function PodiumCard({ pos, row, href, isMe }: { pos: 1 | 2 | 3; row: RankRow; hr
 export function Podium({ rows, meId, playerBase }: { rows: RankRow[]; meId: string; playerBase: string }) {
   const top = rows.slice(0, 3);
   return (
-    <section className="grid items-end gap-3 sm:grid-cols-3">
+    <section className="grid grid-cols-3 items-end gap-2 sm:gap-3">
       {([1, 2, 3] as const).map((pos) => {
         const r = top[pos - 1];
         if (!r)
-          return <div key={pos} className={cn("hidden rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]/50 sm:block", PODIUM[pos].order, pos === 1 ? "h-48" : pos === 2 ? "h-40" : "h-36")} />;
+          return <div key={pos} className={cn("rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]/50", order[pos], pos === 1 ? "h-40 sm:h-48" : pos === 2 ? "h-32 sm:h-40" : "h-28 sm:h-36")} />;
         return <PodiumCard key={r.userId} pos={pos} row={r} href={`${playerBase}/${r.userId}`} isMe={r.userId === meId} />;
       })}
     </section>

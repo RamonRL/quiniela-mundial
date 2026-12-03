@@ -7,7 +7,7 @@ import { rateLimit } from "@/lib/ratelimit";
 import { escapeHTML } from "@/lib/telegram/notify";
 import { notifyV2After } from "@/lib/telegram/events";
 import { createPool, joinPool, type PoolError } from "@/lib/v2/pools";
-import { savePicks } from "@/lib/v2/predictions";
+import { myPicks, savePicks } from "@/lib/v2/predictions";
 import type { PickInput } from "@/lib/v2/rules";
 
 export type ActionState = { error?: string; message?: string };
@@ -57,4 +57,19 @@ export async function savePicksAction(poolId: number, picks: PickInput[]): Promi
   revalidatePath(`/quinielas/${poolId}`);
   if (r.saved === 0 && r.rejected > 0) return { error: "Esos partidos ya están cerrados." };
   return { message: r.rejected ? `Guardados ${r.saved}. ${r.rejected} ya estaban cerrados.` : `Guardados ${r.saved} pronósticos.` };
+}
+
+/** Copia mis pronósticos de otra quiniela (mismo modo) a esta; solo partidos abiertos y sin pronóstico aquí. */
+export async function importPicksAction(poolId: number, fromPoolId: number, matchIds: number[]): Promise<ActionState> {
+  const me = await requireUser();
+  if (!(await rateLimit(`v2:picks:${me.id}`, 60, 60_000)).ok) return { error: ERRORS.rate_limited };
+  const [src, mine] = await Promise.all([myPicks(fromPoolId, me.id, matchIds.slice(0, 50)), myPicks(poolId, me.id, matchIds.slice(0, 50))]);
+  const have = new Set(mine.map((p) => p.matchId));
+  const picks = src
+    .filter((p) => !have.has(p.matchId))
+    .map((p) => (p.outcome ? { matchId: p.matchId, outcome: p.outcome as "H" | "D" | "A" } : { matchId: p.matchId, home: p.homeScore ?? 0, away: p.awayScore ?? 0 }));
+  if (!picks.length) return { error: "No hay pronósticos que copiar." };
+  const r = await savePicks(poolId, me.id, picks);
+  revalidatePath(`/quinielas/${poolId}`);
+  return r.saved ? { message: `Copiados ${r.saved} pronósticos.` } : { error: "Esos partidos ya están cerrados." };
 }

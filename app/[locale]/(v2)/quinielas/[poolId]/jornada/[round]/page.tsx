@@ -1,74 +1,47 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth/guards";
-import { getPoolForMember } from "@/lib/v2/pools";
-import { closedPicksOfPool, deadlines, myPicks, roundMatches, seasonRounds } from "@/lib/v2/predictions";
-import { PicksForm, type MatchRow } from "./picks-form";
+import { Footprints } from "lucide-react";
+import { RoundStrip } from "@/components/v2/round-strip";
+import { loadRound } from "./load";
+import { PicksForm } from "./picks-form";
 
-export const metadata = { robots: { index: false } };
+export const metadata = { title: "Pronosticar", robots: { index: false } };
 
 export default async function RoundPage({ params }: { params: Promise<{ poolId: string; round: string }> }) {
-  const me = await requireUser();
-  const { poolId: raw, round } = await params;
-  const data = await getPoolForMember(me.id, Number(raw));
-  if (!data) notFound();
-  const { pool, season, competition } = data;
-
-  const [matches, rounds] = await Promise.all([roundMatches(season.id, round), seasonRounds(season.id)]);
-  if (!matches.length) notFound();
-  const picks = await myPicks(pool.id, me.id, matches.map((m) => m.id));
-  const closes = deadlines(matches, pool.deadlineMode);
-  const byMatch = new Map(picks.map((p) => [p.matchId, p]));
-  // Regla de visibilidad: los pronósticos ajenos solo de partidos ya cerrados.
-  const now = Date.now();
-  const closedIds = matches.filter((m) => closes.get(m.id)!.getTime() <= now).map((m) => m.id);
-  const others = await closedPicksOfPool(pool.id, closedIds);
-
-  const idx = rounds.findIndex((r) => r.slug === round);
-  const prev = rounds[idx - 1];
-  const next = rounds[idx + 1];
-  const tz = me.timezone ?? competition.defaultTz;
-
-  const rows: MatchRow[] = matches.map((m) => {
-    const p = byMatch.get(m.id);
-    return {
-      id: m.id,
-      kickoffAt: m.kickoffAt.toISOString(),
-      closesAt: closes.get(m.id)!.toISOString(),
-      status: m.status,
-      leg: m.leg,
-      minute: m.minute,
-      score: m.homeScore != null && m.awayScore != null ? { home: m.homeScore, away: m.awayScore } : null,
-      home: m.home?.name ?? "Por definir",
-      away: m.away?.name ?? "Por definir",
-      homeColor: m.home?.color ?? "#64748b",
-      awayColor: m.away?.color ?? "#64748b",
-      pick: p ? { home: p.homeScore, away: p.awayScore, outcome: p.outcome as "H" | "D" | "A" | null } : null,
-      others: others
-        .filter((o) => o.matchId === m.id && o.userId !== me.id)
-        .map((o) => ({ name: o.nickname ?? "?", home: o.homeScore, away: o.awayScore, outcome: o.outcome as "H" | "D" | "A" | null })),
-    };
-  });
-
+  const { pool, competition, round, rounds, matches, rows, openIds, importFrom, tz, liveUrl } = await loadRound(params);
   return (
     <div className="grid gap-5">
-      <div className="grid gap-1">
-        <Link href={`/quinielas/${pool.id}`} className="text-xs text-[var(--color-muted-foreground)] hover:underline">← {pool.name}</Link>
-        <div className="flex items-center justify-between gap-2">
-          {prev ? <Link className="text-sm hover:underline" href={`/quinielas/${pool.id}/jornada/${prev.slug}`}>‹ {prev.name}</Link> : <span />}
-          <h1 className="text-xl font-black">{matches[0].roundName}</h1>
-          {next ? <Link className="text-sm hover:underline" href={`/quinielas/${pool.id}/jornada/${next.slug}`}>{next.name} ›</Link> : <span />}
+      <header className="grid gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="grid gap-1">
+            <div className="flex items-center gap-3">
+              <span className="h-px w-10 bg-[var(--color-arena)]" />
+              <p className="font-mono text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-[var(--color-muted-foreground)]">
+                {competition.name} · {pool.mode === "marcador" ? "Marcador" : "Solo ganador"}
+              </p>
+            </div>
+            <h1 className="font-display text-5xl leading-[0.92] tracking-tight">{matches[0].roundName}</h1>
+            <p className="font-editorial text-sm italic text-[var(--color-muted-foreground)]">
+              {pool.deadlineMode === "per_round" ? "Toda la jornada cierra con el primer partido" : "Cada partido cierra al empezar"}. {tz === "America/Mexico_City" ? "Hora del centro de México" : `Horario de ${tz.replace(/^America\//, "").replace("_", " ")}`}.
+            </p>
+          </div>
+          {openIds.length > 1 && (
+            <Link
+              href={`/quinielas/${pool.id}/jornada/${round}/paso-a-paso`}
+              className="flex shrink-0 items-center gap-2 rounded-full border border-[var(--color-border)] px-3 py-2 font-mono text-[0.6rem] uppercase tracking-[0.2em] transition hover:border-[var(--color-arena)]/50"
+            >
+              <Footprints className="size-4 text-[var(--color-arena)]" /> Paso a paso
+            </Link>
+          )}
         </div>
-        <p className="text-center text-xs text-[var(--color-muted-foreground)]">
-          {pool.deadlineMode === "per_round" ? "Cierra al empezar el primer partido de la jornada" : "Cada partido cierra al empezar"} · horarios en {tz}
-        </p>
-      </div>
+        <RoundStrip rounds={rounds.map((r) => ({ slug: r.slug, name: r.name, done: r.pending === 0 }))} active={round} base={`/quinielas/${pool.id}/jornada`} />
+      </header>
       <PicksForm
         poolId={pool.id}
         mode={pool.mode}
         tz={tz}
         rows={rows}
-        liveUrl={process.env.NEXT_PUBLIC_DATA_BASE_URL ? `${process.env.NEXT_PUBLIC_DATA_BASE_URL}/v1/${competition.slug}/${season.slug}/live.json` : null}
+        importFrom={importFrom}
+        liveUrl={liveUrl}
       />
     </div>
   );

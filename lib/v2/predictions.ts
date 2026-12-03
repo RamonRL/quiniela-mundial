@@ -6,7 +6,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
-import { matches, predictions, rounds, teams } from "@/lib/db/schema-v2";
+import { matches, pools, predictions, rounds, teams } from "@/lib/db/schema-v2";
 import { validatePick, type PickInput } from "./rules";
 
 const home = alias(teams, "home");
@@ -43,8 +43,8 @@ export async function roundMatches(seasonId: number, roundSlug: string) {
       homeScore: matches.homeScore,
       awayScore: matches.awayScore,
       minute: matches.minute,
-      home: { name: home.name, short: home.shortName, color: home.colorPrimary, color2: home.colorSecondary },
-      away: { name: away.name, short: away.shortName, color: away.colorPrimary, color2: away.colorSecondary },
+      home: { name: home.name, short: home.shortName, color: home.colorPrimary, color2: home.colorSecondary, crest: home.crestPath },
+      away: { name: away.name, short: away.shortName, color: away.colorPrimary, color2: away.colorSecondary, crest: away.crestPath },
       roundName: rounds.name,
     })
     .from(matches)
@@ -123,4 +123,29 @@ export async function closedPicksOfPool(poolId: number, closedMatchIds: number[]
     .from(predictions)
     .innerJoin(profiles, eq(profiles.id, predictions.userId))
     .where(and(eq(predictions.poolId, poolId), inArray(predictions.matchId, closedMatchIds)));
+}
+
+/**
+ * ¿Tiene el usuario pronósticos de estos partidos en otra quiniela del mismo
+ * modo que aún no estén en esta? Devuelve la mejor candidata para importar.
+ */
+export async function importCandidate(poolId: number, userId: string, mode: "marcador" | "solo_ganador", matchIds: number[]) {
+  if (!matchIds.length) return null;
+  const [row] = await db
+    .select({ poolId: pools.id, name: pools.name, count: sql<number>`count(*)::int` })
+    .from(predictions)
+    .innerJoin(pools, eq(pools.id, predictions.poolId))
+    .where(
+      and(
+        eq(predictions.userId, userId),
+        inArray(predictions.matchId, matchIds),
+        sql`${predictions.poolId} <> ${poolId}`,
+        eq(pools.mode, mode),
+        sql`not exists (select 1 from app.predictions t where t.pool_id = ${poolId} and t.user_id = ${userId}::uuid and t.match_id = app.predictions.match_id)`,
+      ),
+    )
+    .groupBy(pools.id)
+    .orderBy(sql`3 desc`)
+    .limit(1);
+  return row ?? null;
 }
