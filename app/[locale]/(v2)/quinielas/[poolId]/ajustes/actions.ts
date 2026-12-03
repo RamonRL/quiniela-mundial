@@ -37,7 +37,7 @@ const s = (f: FormData, k: string) => String(f.get(k) ?? "");
 export const renameAction = async (_: SettingsState, f: FormData) => run(n(f, "poolId"), (u) => renamePool(u, n(f, "poolId"), s(f, "name")));
 export const announcementAction = async (_: SettingsState, f: FormData) =>
   run(n(f, "poolId"), (u) => setAnnouncement(u, n(f, "poolId"), s(f, "announcement")));
-export const addDepartmentAction = async (_: SettingsState, f: FormData) => run(n(f, "poolId"), (u) => addDepartment(u, n(f, "poolId"), s(f, "name")));
+export const addDepartmentAction = async (_: SettingsState, f: FormData) => run(n(f, "poolId"), (u) => addDepartment(u, n(f, "poolId"), s(f, "name"), s(f, "emoji"), s(f, "color")));
 export const deleteDepartmentAction = async (_: SettingsState, f: FormData) =>
   run(n(f, "poolId"), (u) => deleteDepartment(u, n(f, "poolId"), n(f, "departmentId")));
 export const assignDepartmentAction = async (_: SettingsState, f: FormData) =>
@@ -46,5 +46,6 @@ export const removeMemberAction = async (_: SettingsState, f: FormData) => run(n
 export const brandLogoAction = async (_: SettingsState, f: FormData) => {
   const file = f.get("logo");
   const remove = f.get("remove") === "1";
-  return run(n(f, "poolId"), (u) => setBrandLogo(u, n(f, "poolId"), remove ? null : file instanceof File && file.size > 0 ? file : new File([], "")));
+  const variant = f.get("variant") === "light" ? "light" : "dark";
+  return run(n(f, "poolId"), (u) => setBrandLogo(u, n(f, "poolId"), remove ? null : file instanceof File && file.size > 0 ? file : new File([], ""), variant));
 };

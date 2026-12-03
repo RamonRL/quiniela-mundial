@@ -46,13 +46,16 @@ export async function setAnnouncement(userId: string, poolId: number, text: stri
   return { ok: true };
 }
 
-export async function addDepartment(userId: string, poolId: number, name: string): Promise<Result> {
+export async function addDepartment(userId: string, poolId: number, name: string, emoji = "", color = ""): Promise<Result> {
   const m = await managed(userId, poolId, "departments");
   if ("error" in m) return { ok: false, error: m.error };
   const n = clean(name);
   if (n.length < 2 || n.length > 40) return { ok: false, error: "invalid" };
   if (containsMoneyOrPrize(n)) return { ok: false, error: "money_or_prize" };
-  await db.insert(poolDepartments).values({ poolId, name: n }).onConflictDoNothing();
+  // Emoji: hasta 2 grafemas sin letras ni números; color: #rrggbb.
+  const e = [...new Intl.Segmenter().segment(emoji.trim())].length <= 2 && !/[\p{L}\p{N}]/u.test(emoji) ? emoji.trim() || null : null;
+  const c = /^#[0-9a-f]{6}$/i.test(color) ? color : null;
+  await db.insert(poolDepartments).values({ poolId, name: n, emoji: e, color: c }).onConflictDoNothing();
   return { ok: true };
 }
 
@@ -91,7 +94,7 @@ export async function removeMember(userId: string, poolId: number, memberId: str
 
 export async function poolMembersForAdmin(poolId: number) {
   return db
-    .select({ userId: poolMembers.userId, role: poolMembers.role, departmentId: poolMembers.departmentId, nickname: profiles.nickname, email: profiles.email })
+    .select({ userId: poolMembers.userId, role: poolMembers.role, departmentId: poolMembers.departmentId, nickname: profiles.nickname, email: profiles.email, avatarUrl: profiles.avatarUrl })
     .from(poolMembers)
     .innerJoin(profiles, eq(profiles.id, poolMembers.userId))
     .where(eq(poolMembers.poolId, poolId))
@@ -129,20 +132,22 @@ export function departmentRanking(poolId: number) {
 const MAX_LOGO_BYTES = 1024 * 1024;
 
 /** Logo de empresa (Pase 100): sustituye el logo de QuiniFut para los miembros. */
-export async function setBrandLogo(userId: string, poolId: number, file: File | null): Promise<Result> {
+export async function setBrandLogo(userId: string, poolId: number, file: File | null, variant: "dark" | "light" = "dark"): Promise<Result> {
   const m = await managed(userId, poolId, "branding");
   if ("error" in m) return { ok: false, error: m.error };
+  const suffix = variant === "light" ? "-brand-light" : "-brand";
+  const column = variant === "light" ? "brandLogoLightUrl" : "brandLogoUrl";
   if (!file) {
-    await db.update(pools).set({ brandLogoUrl: null }).where(eq(pools.id, poolId));
-    for (const ext of ["png", "jpeg", "webp"]) await deleteImage({ kind: "pool", path: `${poolId}-brand.${ext}` }).catch(() => {});
+    await db.update(pools).set({ [column]: null }).where(eq(pools.id, poolId));
+    for (const ext of ["png", "jpeg", "webp"]) await deleteImage({ kind: "pool", path: `${poolId}${suffix}.${ext}` }).catch(() => {});
     return { ok: true };
   }
   if (file.size === 0 || file.size > MAX_LOGO_BYTES) return { ok: false, error: "invalid" };
   const bytes = new Uint8Array(await file.arrayBuffer());
   const kind = sniffImage(bytes);
   if (!kind) return { ok: false, error: "invalid" };
-  const url = await uploadImage({ kind: "pool", path: `${poolId}-brand.${kind}`, file: new File([bytes], `brand.${kind}`, { type: `image/${kind}` }) });
+  const url = await uploadImage({ kind: "pool", path: `${poolId}${suffix}.${kind}`, file: new File([bytes], `brand.${kind}`, { type: `image/${kind}` }) });
   // URL versionada: el path no cambia al re-subir; sin esto CDN y navegador servirían la anterior.
-  await db.update(pools).set({ brandLogoUrl: `${url}?v=${Date.now()}` }).where(eq(pools.id, poolId));
+  await db.update(pools).set({ [column]: `${url}?v=${Date.now()}` }).where(eq(pools.id, poolId));
   return { ok: true };
 }
