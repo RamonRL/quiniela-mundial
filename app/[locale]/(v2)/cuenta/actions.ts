@@ -6,7 +6,9 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
-import { containsMoneyOrPrize } from "@/lib/v2/rules";
+import { rateLimit } from "@/lib/ratelimit";
+import { deleteImage, uploadImage } from "@/lib/storage";
+import { containsMoneyOrPrize, sniffImage } from "@/lib/v2/rules";
 import { deleteAccount } from "@/lib/v2/account";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -32,4 +34,45 @@ export async function deleteAccountAction(_: DeleteState, form: FormData): Promi
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut().catch(() => {});
   redirect("/?cuenta=eliminada");
+}
+
+/** Foto de perfil ya recortada en cliente (JPEG ~800 px). Ruta única por subida para no servir caché vieja. */
+export async function uploadAvatarAction(form: FormData): Promise<{ ok: boolean; error?: string; avatarUrl?: string }> {
+  const me = await requireUser();
+  const file = form.get("avatar");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Falta la imagen." };
+  if (file.size > 2 * 1024 * 1024) return { ok: false, error: "La imagen es demasiado grande." };
+  if (!sniffImage(new Uint8Array(await file.slice(0, 16).arrayBuffer()))) return { ok: false, error: "Formato no admitido." };
+  if (!(await rateLimit(`avatar:${me.id}`, 5, 60_000)).ok) return { ok: false, error: "Demasiados intentos. Espera un momento." };
+  const prev = me.avatarUrl?.split("/object/public/avatars/")[1]?.split("?")[0] ?? null;
+  const path = `${me.id}/${crypto.randomUUID()}.jpg`;
+  const url = await uploadImage({ kind: "avatar", path, file });
+  await db.update(profiles).set({ avatarUrl: url }).where(eq(profiles.id, me.id));
+  if (prev && prev !== path) await deleteImage({ kind: "avatar", path: prev }).catch(() => {});
+  revalidatePath("/", "layout");
+  return { ok: true, avatarUrl: url };
+}
+
+export async function removeAvatarAction(): Promise<void> {
+  const me = await requireUser();
+  const prev = me.avatarUrl?.split("/object/public/avatars/")[1]?.split("?")[0] ?? null;
+  await db.update(profiles).set({ avatarUrl: null }).where(eq(profiles.id, me.id));
+  if (prev) await deleteImage({ kind: "avatar", path: prev }).catch(() => {});
+  revalidatePath("/", "layout");
+}
+
+/** Zona horaria de los horarios ("" = la de cada liga). Se valida contra Intl. */
+export async function saveTimezoneAction(tz: string): Promise<{ ok: boolean }> {
+  const me = await requireUser();
+  const value = tz.trim() || null;
+  if (value) {
+    try {
+      new Intl.DateTimeFormat("es-MX", { timeZone: value });
+    } catch {
+      return { ok: false };
+    }
+  }
+  await db.update(profiles).set({ timezone: value }).where(eq(profiles.id, me.id));
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
