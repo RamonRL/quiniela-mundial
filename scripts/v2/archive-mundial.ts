@@ -11,6 +11,7 @@
  *
  * Publicar el resultado (Cloudflare Pages, R2…) es un paso aparte y manual.
  */
+import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
@@ -34,6 +35,7 @@ const headers: Record<string, string> = BYPASS ? { "x-vercel-protection-bypass":
 const pages = new Set<string>();
 const queue = [...SEEDS];
 const assets = new Set<string>();
+const external = new Map<string, string>(); // ruta local → URL original
 let bytes = 0;
 
 const BANNER = `<div style="position:relative;z-index:9999;background:#e5484d;color:#fff;font:600 14px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center">
@@ -60,8 +62,66 @@ function rewriteLinks(html: string) {
   });
 }
 
-function transform(html: string) {
+/** Contenido del `<div hidden id="S:x">…</div>` que empieza en `start` (divs anidados). */
+function takeDiv(html: string, start: number) {
+  const open = /<div\b|<\/div>/g;
+  open.lastIndex = start;
+  let depth = 0;
+  for (let m = open.exec(html); m; m = open.exec(html)) {
+    depth += m[0] === "</div>" ? -1 : 1;
+    if (depth === 0) {
+      const innerStart = html.indexOf(">", start) + 1;
+      return { end: m.index + 6, inner: html.slice(innerStart, m.index) };
+    }
+  }
+  return null;
+}
+
+/**
+ * Streaming de React sin JavaScript: el contenido llega en `<div hidden id="S:x">`
+ * y un script lo coloca. Aquí se coloca al generar: `$RS("S:x","P:x")` sustituye
+ * `<template id="P:x">` y `$RC("B:x","S:x")` sustituye el esqueleto del límite
+ * `<!--$?--><template id="B:x"></template>…<!--/$-->`.
+ */
+function resolveStreaming(html: string) {
+  const segments = new Map<string, string>();
   let s = html;
+  for (let i = s.indexOf('<div hidden id="S:'); i !== -1; i = s.indexOf('<div hidden id="S:')) {
+    const id = s.slice(i + 18, s.indexOf('"', i + 18));
+    const d = takeDiv(s, i);
+    if (!d) break;
+    segments.set(id, d.inner);
+    s = s.slice(0, i) + s.slice(d.end);
+  }
+  for (let changed = true, guard = 0; changed && guard < 20; guard++) {
+    changed = false;
+    for (const [id, content] of segments) {
+      const p = `<template id="P:${id}"></template>`;
+      if (s.includes(p)) {
+        s = s.replace(p, content);
+        changed = true;
+      }
+      const b = `<!--$?--><template id="B:${id}"></template>`;
+      const at = s.indexOf(b);
+      if (at !== -1) {
+        // Fin del límite: el <!--/$--> que lo cierra (contando límites anidados).
+        const marks = /<!--\$[?!]?-->|<!--\/\$-->/g;
+        marks.lastIndex = at + b.length;
+        let depth = 1;
+        let m: RegExpExecArray | null = null;
+        while (depth > 0 && (m = marks.exec(s))) depth += m[0] === "<!--/$-->" ? -1 : 1;
+        if (m) {
+          s = s.slice(0, at) + content + s.slice(m.index + m[0].length);
+          changed = true;
+        }
+      }
+    }
+  }
+  return s;
+}
+
+function transform(html: string) {
+  let s = resolveStreaming(html);
   // Sin JavaScript: fuera scripts (salvo JSON-LD) y sus precargas.
   s = s.replace(/<script(?![^>]*application\/ld\+json)[^>]*>[\s\S]*?<\/script>/g, "");
   s = s.replace(/<link[^>]+rel="(?:preload|modulepreload)"[^>]+as="script"[^>]*>/g, "").replace(/<link[^>]+as="script"[^>]+rel="(?:preload|modulepreload)"[^>]*>/g, "");
@@ -72,7 +132,16 @@ function transform(html: string) {
   s = s.replaceAll("https://quinielamundial.es", ORIGIN).replace(/<meta name="robots"[^>]*>/g, "");
   s = s.replace(/<body([^>]*)>/, `<body$1>${BANNER}`);
   s = rewriteLinks(s);
-  for (const m of s.matchAll(/(?:src|href)="(\/[^"?#]+\.(?:css|woff2?|ttf|png|jpe?g|webp|svg|ico|avif|gif))"/g)) assets.add(m[1]);
+  // Imágenes externas (Storage de producción, banderas): copia local para que el
+  // archivo no dependa de servicios que se borrarán o cambiarán.
+  s = s.replace(/https:\/\/(auth\.quinielamundial\.es|yrdbjwyvojsmeajcrdli\.supabase\.co|hatscripts\.github\.io)(\/[^"\s)?#]+)/g, (_m, host: string, path: string) => {
+    const local = `/ext/${host}${path}`;
+    external.set(local, `https://${host}${path}`);
+    return local;
+  });
+  // Recursos locales (Next añade ?dpl=… a CSS y JS).
+  for (const m of s.matchAll(/(?:src|href)="(\/[^"?#]+\.(?:css|woff2?|ttf|png|jpe?g|webp|svg|ico|avif|gif))(?:\?[^"]*)?"/g)) assets.add(m[1]);
+  s = s.replace(/(href="\/[^"?#]+\.css)\?[^"]*"/g, '$1"');
   return s;
 }
 
@@ -104,6 +173,7 @@ while (pending.length) {
   const a = pending.shift()!;
   if (done.has(a)) continue;
   done.add(a);
+  if (!a.endsWith(".css") && existsSync(join(OUT, a))) continue; // ya descargado
   const r = await get(a);
   if (!r?.ok) continue;
   const buf = new Uint8Array(await r.arrayBuffer());
@@ -114,6 +184,14 @@ while (pending.length) {
   await save(a, buf);
 }
 
+for (const [local, url] of external) {
+  if (existsSync(join(OUT, local))) continue;
+  // El dominio propio de Storage (auth.quinielamundial.es) ya no responde (Cloudflare 1014); el original sí.
+  const r = await fetch(url.replace("https://auth.quinielamundial.es/", "https://yrdbjwyvojsmeajcrdli.supabase.co/")).catch(() => null);
+  if (r?.ok) await save(local, new Uint8Array(await r.arrayBuffer()));
+  else console.warn(`  externo ${r?.status ?? "ERR"} ${url}`);
+}
+
 await save("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
 await save("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...pages].map((p) => `<url><loc>${ORIGIN}${p === "/" ? "/" : p}</loc></url>`).join("\n")}\n</urlset>\n`);
-console.log(`Listo: ${pages.size} páginas, ${done.size} recursos, ${(bytes / 1024 / 1024).toFixed(1)} MB en ${OUT}`);
+console.log(`Listo: ${pages.size} páginas, ${done.size} recursos, ${external.size} imágenes externas, ${(bytes / 1024 / 1024).toFixed(1)} MB en ${OUT}`);
