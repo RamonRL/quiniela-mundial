@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Copy, Lock, Timer } from "lucide-react";
 import { toast } from "sonner";
 import { ScoreStepper } from "@/components/forms/score-stepper";
 import { SaveOverlay } from "@/components/predictions/save-overlay";
+import { useLiveRows } from "@/components/v2/use-live";
 import { TeamPole, WinnerPicker, type PickTeam } from "@/components/v2/winner-picker";
 import { Button } from "@/components/ui/button";
 import { renderSaveToast } from "@/lib/predictions/save-toast-render";
 import { scorePick, type Mode, type Outcome } from "@/lib/scoring/quiniela";
-import { mergeLive, shouldPoll, type LiveJsonMatch } from "@/lib/v2/live";
 import { cn } from "@/lib/utils";
 import { importPicksAction, savePicksAction } from "../../../actions";
 
@@ -87,43 +87,6 @@ function OthersPicks({ row, mode }: { row: MatchRow; mode: Mode }) {
 type Draft = { home: number; away: number; outcome: Outcome | null; touched: boolean };
 
 const draftOf = (r: MatchRow): Draft => ({ home: r.pick?.home ?? 0, away: r.pick?.away ?? 0, outcome: r.pick?.outcome ?? null, touched: false });
-
-/**
- * Directo sin tocar el servidor: consulta live.json (CDN) cada ~15 s solo si
- * hay partidos en ventana y la pestaña está visible. El navegador revalida con
- * ETag (304 si no hay cambios).
- */
-function useLiveRows(initial: MatchRow[], liveUrl: string | null) {
-  const [rows, setRows] = useState(initial);
-  const ref = useRef(rows);
-  ref.current = rows;
-  useEffect(() => setRows(initial), [initial]);
-  useEffect(() => {
-    if (!liveUrl) return;
-    let timer: ReturnType<typeof setTimeout>;
-    let stopped = false;
-    const tick = async () => {
-      if (document.visibilityState === "visible" && shouldPoll(ref.current, Date.now())) {
-        try {
-          const res = await fetch(liveUrl, { cache: "no-cache" });
-          if (res.ok) {
-            const data = (await res.json()) as { matches: LiveJsonMatch[] };
-            setRows((rs) => mergeLive(rs, data.matches));
-          }
-        } catch {
-          // Sin red: se reintenta en la siguiente vuelta.
-        }
-      }
-      if (!stopped) timer = setTimeout(tick, 15_000 + Math.random() * 5_000);
-    };
-    void tick();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
-  }, [liveUrl]);
-  return rows;
-}
 
 export type ImportFrom = { poolId: number; name: string; count: number } | null;
 
@@ -214,7 +177,7 @@ export function PicksForm({
               {done}/{open.length} pronosticados
             </p>
             {nextClose && (
-              <p className={cn("flex items-center gap-1.5 whitespace-nowrap font-mono text-[0.62rem] uppercase tracking-[0.1em]", nextClose - now < 3_600_000 ? "animate-pulse text-[var(--color-arena)]" : "text-[var(--color-muted-foreground)]")}>
+              <p suppressHydrationWarning className={cn("flex items-center gap-1.5 whitespace-nowrap font-mono text-[0.62rem] uppercase tracking-[0.1em]", nextClose - now < 3_600_000 ? "animate-pulse text-[var(--color-arena)]" : "text-[var(--color-muted-foreground)]")}>
                 <Timer className="size-3.5" /> Cierra en {closesIn(nextClose - now)}
               </p>
             )}
@@ -277,7 +240,7 @@ export function PicksForm({
                     <Lock className="size-3" /> Cerrado
                   </>
                 )}
-                {opened && closeMs < 86_400_000 && <span className={cn("whitespace-nowrap", closeMs < 3_600_000 && "text-[var(--color-arena)]")}><Timer className="mr-1 inline size-3" />{closesIn(closeMs)}</span>}
+                {opened && closeMs < 86_400_000 && <span suppressHydrationWarning className={cn("whitespace-nowrap", closeMs < 3_600_000 && "text-[var(--color-arena)]")}><Timer className="mr-1 inline size-3" />{closesIn(closeMs)}</span>}
               </span>
             </header>
 

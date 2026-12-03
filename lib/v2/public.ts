@@ -83,10 +83,10 @@ export async function regularStandings(seasonId: number) {
       : [],
   );
   const names = teamIds.length
-    ? await db.select({ id: teams.id, name: teams.name, color: teams.colorPrimary }).from(teams).where(inArray(teams.id, teamIds))
+    ? await db.select({ id: teams.id, name: teams.name, color: teams.colorPrimary, crest: teams.crestPath }).from(teams).where(inArray(teams.id, teamIds))
     : [];
   const byId = new Map(names.map((t) => [t.id, t]));
-  return computeStandings(teamIds, finished).map((r) => ({ ...r, name: byId.get(r.teamId)?.name ?? "?", color: byId.get(r.teamId)?.color ?? "#64748b" }));
+  return computeStandings(teamIds, finished).map((r) => ({ ...r, name: byId.get(r.teamId)?.name ?? "?", color: byId.get(r.teamId)?.color ?? "#64748b", crest: byId.get(r.teamId)?.crest ?? null }));
 }
 
 /** URL pública de un partido: /{comp}/partido/{id}-{local}-vs-{visitante}. */
