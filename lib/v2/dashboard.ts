@@ -49,7 +49,17 @@ export async function heroMatches(seasonId: number, poolId: number, userId: stri
     .limit(6);
 }
 
-/** Últimos partidos puntuados en la quiniela: cuántos sumaron y quién clavó el marcador. */
+/** ¿Terminó el torneo? La final existe (con su vuelta, si es a dos partidos) y está jugada. */
+export async function seasonOver(seasonId: number) {
+  const [r] = await db
+    .select({ over: sql<boolean>`count(*) > 0 and bool_and(${matches.status} = 'finished') and coalesce(max(${matches.leg}), 2) = 2` })
+    .from(matches)
+    .innerJoin(rounds, eq(rounds.id, matches.roundId))
+    .where(and(eq(matches.seasonId, seasonId), eq(rounds.slug, "final")));
+  return r.over;
+}
+
+/** Últimos partidos terminados que alguien pronosticó: cuántos sumaron y quién clavó el marcador. */
 export function recentActivity(poolId: number) {
   return cachedPerPool("activity", poolId, () => recentActivityFresh(poolId));
 }
@@ -71,12 +81,13 @@ async function recentActivityFresh(poolId: number) {
       total: sql<number>`count(*)::int`,
       exactNames: sql<string[]>`coalesce(array_agg(coalesce(pr.nickname, '?') order by pr.nickname) filter (where ${pointsLedger.exact}), '{}')`,
     })
-    .from(pointsLedger)
-    .innerJoin(matches, eq(matches.id, pointsLedger.matchId))
+    .from(predictions)
+    .innerJoin(matches, and(eq(matches.id, predictions.matchId), eq(matches.status, "finished")))
+    .leftJoin(pointsLedger, and(eq(pointsLedger.poolId, predictions.poolId), eq(pointsLedger.userId, predictions.userId), eq(pointsLedger.matchId, predictions.matchId)))
     .leftJoin(home, eq(home.id, matches.homeTeamId))
     .leftJoin(away, eq(away.id, matches.awayTeamId))
-    .leftJoin(sql`public.profiles pr`, sql`pr.id = ${pointsLedger.userId}`)
-    .where(eq(pointsLedger.poolId, poolId))
+    .leftJoin(sql`public.profiles pr`, sql`pr.id = ${predictions.userId}`)
+    .where(eq(predictions.poolId, poolId))
     .groupBy(matches.id, home.id, away.id)
     .orderBy(desc(matches.kickoffAt))
     .limit(4);

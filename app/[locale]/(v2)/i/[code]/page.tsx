@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/guards";
 import { findPoolByCode } from "@/lib/v2/pools";
 import { JoinFlow } from "../../quinielas/unirme/join-flow";
@@ -13,6 +12,5 @@ export default async function InvitePage({ params }: { params: Promise<{ code: s
   const me = await requireUser();
   const code = decodeURIComponent((await params).code);
   const pool = await findPoolByCode(code, me.id);
-  if (pool?.isMember) redirect(`/quinielas/${pool.id}`);
   return <JoinFlow invite={{ code, pool }} />;
 }

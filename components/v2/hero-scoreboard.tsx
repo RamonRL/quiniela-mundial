@@ -37,9 +37,9 @@ const labelOf = (p: Pick | null) => (!p ? null : p.outcome ? LABEL[p.outcome] : 
  * Lo primero de la quiniela: el partido que toca, en grande, y se pronostica
  * aquí mismo. La tira de abajo cambia de partido sin salir de la pantalla.
  */
-export function HeroScoreboard({ matches: initial, liveUrl, mode, tz, poolId }: { matches: HeroMatch[]; liveUrl: string | null; mode: Mode; tz: string; poolId: number }) {
+export function HeroScoreboard({ matches: initial, liveUrl, mode, tz, userId, poolId }: { matches: HeroMatch[]; liveUrl: string | null; mode: Mode; tz: string; userId: string; poolId: number }) {
   const matches = useLiveRows(initial, liveUrl);
-  const { picks, set, status } = useMyPicks(poolId, matches);
+  const { picks, setGoals, setOutcome, status } = useMyPicks(userId, poolId, matches);
   // Primero lo que está en juego; si no, lo primero que me falta.
   const [chosen, setChosen] = useState(() => (initial.find((m) => m.status === "live") ?? initial.find((m) => !m.pick) ?? initial[0])?.id);
   const m = matches.find((x) => x.id === chosen) ?? matches[0];
@@ -50,8 +50,9 @@ export function HeroScoreboard({ matches: initial, liveUrl, mode, tz, poolId }: 
   const open = !live && m.status === "scheduled" && Date.parse(m.closesAt) > Date.now() && status[m.id] !== "closed";
   const res = pick && m.score ? scorePick(mode, pick.outcome ? { outcome: pick.outcome } : { home: pick.home!, away: pick.away! }, m.score) : null;
   const when = new Intl.DateTimeFormat("es-MX", { timeZone: tz, weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(m.kickoffAt));
-  const missing = matches.filter((x) => x.status === "scheduled" && !picks[x.id]).length;
-  const round = `/quinielas/${poolId}/jornada/${m.roundSlug}`;
+  // Solo los que aún se pueden pronosticar, y el botón lleva a su jornada.
+  const missing = matches.find((x) => x.status === "scheduled" && !picks[x.id] && Date.parse(x.closesAt) > Date.now());
+  const round = `/quinielas/${poolId}/jornada/${(missing ?? m).roundSlug}`;
 
   return (
     <section
@@ -86,7 +87,7 @@ export function HeroScoreboard({ matches: initial, liveUrl, mode, tz, poolId }: 
         </header>
 
         {open && mode === "solo_ganador" ? (
-          <WinnerPicker big home={m.home} away={m.away} value={pick?.outcome ?? null} onChange={(o) => set(m.id, { home: null, away: null, outcome: o })} />
+          <WinnerPicker big home={m.home} away={m.away} value={pick?.outcome ?? null} onChange={(o) => setOutcome(m.id, o)} />
         ) : (
           <div className="stagger grid grid-cols-[1fr_auto_1fr] items-start gap-2 sm:gap-6">
             {(["home", "away"] as const).map((side) => (
@@ -97,7 +98,7 @@ export function HeroScoreboard({ matches: initial, liveUrl, mode, tz, poolId }: 
                   <GoalStepper
                     value={pick?.[side] ?? null}
                     label={`goles de ${m[side].name}`}
-                    onChange={(v) => set(m.id, { home: pick?.home ?? 0, away: pick?.away ?? 0, [side]: v, outcome: null } as Pick)}
+                    onChange={(v) => setGoals(m.id, side, v)}
                   />
                 )}
               </div>

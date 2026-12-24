@@ -13,16 +13,31 @@ export function GoalWheel({ value, onChange, label }: { value: number | null; on
   const ref = useRef<HTMLDivElement>(null);
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const mounted = useRef(false);
+  // Destino de un desplazamiento nuestro (no del dedo): sus pasos intermedios no cuentan.
+  const auto = useRef<number | null>(null);
+  // Lo que marca la rueda y aún no se ha avisado; se envía también al desmontar.
+  const pending = useRef<number | null>(null);
+  const emit = useRef(onChange);
+  emit.current = onChange;
   const last = Math.max(12, value ?? 0);
   const at = value == null ? 0 : value + 1;
   const [near, setNear] = useState(at);
 
   useEffect(() => {
     const el = ref.current!;
-    if (Math.abs(el.scrollTop - at * H) > 2) el.scrollTo({ top: at * H, behavior: mounted.current && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+    if (Math.abs(el.scrollTop - at * H) > 2) {
+      auto.current = at;
+      el.scrollTo({ top: at * H, behavior: mounted.current && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+    }
     mounted.current = true;
   }, [at]);
-  useEffect(() => () => clearTimeout(settle.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(settle.current);
+      if (pending.current != null) emit.current(pending.current);
+    },
+    [],
+  );
 
   function onScroll() {
     const el = ref.current!;
@@ -31,8 +46,11 @@ export function GoalWheel({ value, onChange, label }: { value: number | null; on
       setNear(i);
       navigator.vibrate?.(4);
     }
+    if (auto.current == null) pending.current = i === at ? null : Math.max(0, i - 1);
     clearTimeout(settle.current);
     settle.current = setTimeout(() => {
+      auto.current = null;
+      pending.current = null;
       const k = Math.round(el.scrollTop / H);
       if (k === at) return;
       if (k === 0) el.scrollTo({ top: H, behavior: "smooth" });
@@ -51,6 +69,8 @@ export function GoalWheel({ value, onChange, label }: { value: number | null; on
       aria-valuenow={value ?? undefined}
       aria-valuetext={value == null ? "Sin pronosticar" : String(value)}
       onScroll={onScroll}
+      onPointerDown={() => void (auto.current = null)}
+      onWheel={() => void (auto.current = null)}
       onKeyDown={(e) => {
         if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
         e.preventDefault();

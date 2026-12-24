@@ -61,7 +61,40 @@ describe("PickQueue", () => {
     q.set(9, score(0, 0));
     q.flush();
     await vi.advanceTimersByTimeAsync(0);
-    expect(send).toHaveBeenCalledWith([{ matchId: 9, home: 0, away: 0 }], true);
+    expect(send).toHaveBeenCalledWith([{ matchId: 9, home: 0, away: 0 }]);
     expect(status[9]).toBe("closed");
   });
+
+  for (const how of ["falla", "llega tarde"])
+    it(`si un envío viejo ${how} después de uno nuevo, en el servidor queda el nuevo`, async () => {
+      const server: Record<number, string> = {};
+      const calls: { ok: () => void; ko: () => void }[] = [];
+      const send = vi.fn<SendPicks>(
+        (picks) =>
+          new Promise((res, rej) =>
+            calls.push({
+              ok: () => {
+                for (const p of picks) server[p.matchId] = `${p.home}-${p.away}`;
+                res({ savedIds: picks.map((p) => p.matchId) });
+              },
+              ko: () => rej(new Error("red")),
+            }),
+          ),
+      );
+      const { q, status } = setup(send);
+      q.set(1, score(1, 0));
+      await vi.advanceTimersByTimeAsync(600);
+      q.set(1, score(3, 0));
+      q.flush();
+      calls[1].ok();
+      await vi.advanceTimersByTimeAsync(0);
+      if (how === "falla") calls[0].ko();
+      else calls[0].ok();
+      await vi.advanceTimersByTimeAsync(2000);
+      calls[2].ok();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(server[1]).toBe("3-0");
+      expect(status[1]).toBe("saved");
+      expect(send).toHaveBeenCalledTimes(3);
+    });
 });

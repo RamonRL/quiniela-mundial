@@ -60,15 +60,15 @@ export async function playerProfile(poolId: number, userId: string) {
         pickHome: predictions.homeScore,
         pickAway: predictions.awayScore,
         pickOutcome: predictions.outcome,
-        points: pointsLedger.points,
-        exact: pointsLedger.exact,
+        points: sql<number>`coalesce(${pointsLedger.points}, 0)::int`,
+        exact: sql<boolean>`coalesce(${pointsLedger.exact}, false)`,
       })
-      .from(pointsLedger)
-      .innerJoin(matches, eq(matches.id, pointsLedger.matchId))
+      .from(predictions)
+      .innerJoin(matches, and(eq(matches.id, predictions.matchId), eq(matches.status, "finished")))
       .leftJoin(home, eq(home.id, matches.homeTeamId))
       .leftJoin(away, eq(away.id, matches.awayTeamId))
-      .leftJoin(predictions, and(eq(predictions.poolId, pointsLedger.poolId), eq(predictions.userId, pointsLedger.userId), eq(predictions.matchId, pointsLedger.matchId)))
-      .where(and(eq(pointsLedger.poolId, poolId), eq(pointsLedger.userId, userId)))
+      .leftJoin(pointsLedger, and(eq(pointsLedger.poolId, predictions.poolId), eq(pointsLedger.userId, predictions.userId), eq(pointsLedger.matchId, predictions.matchId)))
+      .where(and(eq(predictions.poolId, poolId), eq(predictions.userId, userId)))
       .orderBy(desc(matches.kickoffAt))
       .limit(12),
     db.select({ points: poolLeaderboard.points }).from(poolLeaderboard).where(and(eq(poolLeaderboard.poolId, poolId), eq(poolLeaderboard.rank, 1))).limit(1),

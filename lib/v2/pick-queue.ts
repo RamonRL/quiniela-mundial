@@ -1,18 +1,21 @@
 /**
  * Autoguardado de pronósticos (cliente). Pura y con test: agrupa los cambios,
- * envía una petición a la vez, reintenta sola si falla la red y nunca deja que
- * una respuesta vieja pise un cambio más nuevo.
+ * reintenta sola si falla la red y garantiza que lo último que eligió la
+ * persona es lo que queda en el servidor, aunque dos envíos se crucen.
  */
 export type Pick = { home: number; away: number; outcome: null } | { home: null; away: null; outcome: "H" | "D" | "A" };
 export type PickStatus = "saving" | "saved" | "retry" | "closed";
-export type SendPicks = (picks: { matchId: number; home?: number; away?: number; outcome?: string }[], last: boolean) => Promise<{ savedIds: number[] }>;
+export type PickBody = { matchId: number; home?: number; away?: number; outcome?: string };
+export type SendPicks = (picks: PickBody[]) => Promise<{ savedIds: number[] }>;
 
-const body = (id: number, p: Pick) => (p.outcome ? { matchId: id, outcome: p.outcome } : { matchId: id, home: p.home!, away: p.away! });
+const body = (id: number, p: Pick): PickBody => (p.outcome ? { matchId: id, outcome: p.outcome } : { matchId: id, home: p.home!, away: p.away! });
 
 export class PickQueue {
-  private dirty = new Map<number, Pick>();
+  /** Lo último elegido en cada partido: es lo único que se reenvía. */
+  readonly latest = new Map<number, Pick>();
+  private dirty = new Set<number>();
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private busy = false;
+  private active = 0;
   private fails = 0;
 
   constructor(
@@ -22,12 +25,13 @@ export class PickQueue {
   ) {}
 
   set(id: number, pick: Pick) {
-    this.dirty.set(id, pick);
+    this.latest.set(id, pick);
+    this.dirty.add(id);
     this.onStatus([id], "saving");
     this.schedule(this.delay);
   }
 
-  /** Envía ya lo que quede (al salir de la pantalla o cerrar la pestaña). */
+  /** Envía ya lo que quede, sin esperar a la petición en curso (al ocultar o cerrar la pestaña). */
   flush() {
     clearTimeout(this.timer);
     void this.run(true);
@@ -38,27 +42,31 @@ export class PickQueue {
     this.timer = setTimeout(() => void this.run(false), ms);
   }
 
-  private async run(last: boolean) {
-    // Al cerrar la pestaña no se puede esperar a la petición en curso.
-    if ((this.busy && !last) || !this.dirty.size) return;
-    const batch = [...this.dirty];
+  private async run(force: boolean) {
+    if ((this.active && !force) || !this.dirty.size) return;
+    const batch = [...this.dirty].map((id) => [id, this.latest.get(id)!] as const);
     this.dirty.clear();
-    this.busy = true;
+    this.active++;
     let wait = this.delay;
     try {
-      const { savedIds } = await this.send(batch.map(([id, p]) => body(id, p)), last);
+      const { savedIds } = await this.send(batch.map(([id, p]) => body(id, p)));
       this.fails = 0;
-      const settled = batch.map(([id]) => id).filter((id) => !this.dirty.has(id));
+      const settled = batch.filter(([id, p]) => !this.dirty.has(id) && this.latest.get(id) === p).map(([id]) => id);
       const ok = settled.filter((id) => savedIds.includes(id));
       const closed = settled.filter((id) => !savedIds.includes(id));
+      // Un envío viejo que termina tras otro más nuevo pudo pisarlo: se repite el nuevo.
+      const crossed = batch.filter(([id, p]) => this.latest.has(id) && this.latest.get(id) !== p && !this.dirty.has(id)).map(([id]) => id);
+      for (const id of closed) this.latest.delete(id);
+      for (const id of crossed) this.dirty.add(id);
       if (ok.length) this.onStatus(ok, "saved");
       if (closed.length) this.onStatus(closed, "closed");
+      if (crossed.length) this.onStatus(crossed, "saving");
     } catch {
-      for (const [id, p] of batch) if (!this.dirty.has(id)) this.dirty.set(id, p);
-      this.onStatus([...this.dirty.keys()], "retry");
+      for (const [id] of batch) if (this.latest.has(id)) this.dirty.add(id);
+      if (this.dirty.size) this.onStatus([...this.dirty], "retry");
       wait = Math.min(15_000, 1000 * 2 ** this.fails++);
     }
-    this.busy = false;
+    this.active--;
     if (this.dirty.size) this.schedule(wait);
   }
 }

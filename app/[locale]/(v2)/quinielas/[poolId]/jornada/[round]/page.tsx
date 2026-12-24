@@ -8,7 +8,7 @@ import { PicksForm } from "./picks-form";
 export const metadata = { title: "Pronosticar", robots: { index: false } };
 
 export default async function RoundPage({ params }: { params: Promise<{ poolId: string; round: string }> }) {
-  const { pool, round, rounds, matches, rows, importFrom, tz, liveUrl, hideAds } = await loadRound(params);
+  const { me, pool, round, rounds, matches, rows, importFrom, tz, liveUrl, hideAds } = await loadRound(params);
   const base = `/quinielas/${pool.id}/jornada`;
   const zone = tz === "America/Mexico_City" ? "hora del centro de México" : `horario de ${tz.split("/").pop()!.replaceAll("_", " ")}`;
   return (
@@ -20,7 +20,7 @@ export default async function RoundPage({ params }: { params: Promise<{ poolId: 
         actions={matches.some((m) => m.status === "finished") && <ShareRound poolId={pool.id} round={round} />}
       />
       <AdSlot placement="round-top" hideAds={hideAds} />
-      <PicksForm poolId={pool.id} mode={pool.mode} tz={tz} rows={rows} importFrom={importFrom} liveUrl={liveUrl} stepsHref={`${base}/${round}/paso-a-paso`} />
+      <PicksForm userId={me.id} poolId={pool.id} mode={pool.mode} tz={tz} rows={rows} importFrom={importFrom} liveUrl={liveUrl} stepsHref={`${base}/${round}/paso-a-paso`} />
       {/* Nunca entre partidos ni pegado a controles (docs/v2/PUBLICIDAD.md). */}
       <AdSlot placement="round-bottom" hideAds={hideAds} className="mt-10" />
     </div>

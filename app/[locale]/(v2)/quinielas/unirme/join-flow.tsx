@@ -65,6 +65,11 @@ export function JoinFlow({ invite }: { invite?: { code: string; pool: PoolPrevie
         }}
         closeHref="/quinielas"
         footer={
+          pool.isMember ? (
+            <Button asChild size="lg">
+              <Link href={`/quinielas/${pool.id}`}>Ya participas: ir a la quiniela</Link>
+            </Button>
+          ) : (
           <Button
             size="lg"
             disabled={pending}
@@ -78,6 +83,7 @@ export function JoinFlow({ invite }: { invite?: { code: string; pool: PoolPrevie
           >
             {pending && <Loader2 className="animate-spin" />} Entrar a la quiniela
           </Button>
+          )
         }
       >
         <div className="step-next grid justify-items-center gap-5 text-center">

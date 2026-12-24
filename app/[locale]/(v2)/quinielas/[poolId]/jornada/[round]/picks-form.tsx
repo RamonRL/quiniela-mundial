@@ -55,6 +55,7 @@ function closesIn(ms: number) {
 }
 
 export function PicksForm({
+  userId,
   poolId,
   mode,
   tz,
@@ -63,6 +64,7 @@ export function PicksForm({
   importFrom,
   stepsHref,
 }: {
+  userId: string;
   poolId: number;
   mode: Mode;
   tz: string;
@@ -72,7 +74,7 @@ export function PicksForm({
   stepsHref: string;
 }) {
   const rows = useLiveRows(initialRows, liveUrl);
-  const { picks, set, status, overall } = useMyPicks(poolId, rows);
+  const { picks, setGoals, setOutcome, status, overall } = useMyPicks(userId, poolId, rows);
   const [copying, startCopy] = useTransition();
   const now = useNow();
   const isOpen = (r: MatchRow) => Date.parse(r.closesAt) > now && status[r.id] !== "closed";
@@ -154,7 +156,7 @@ export function PicksForm({
               return (
                 <div key={r.id} className="stagger" style={{ "--i": i } as React.CSSProperties} data-tutorial-id={i === 0 ? "v2-picks" : undefined}>
                   {isOpen(r) ? (
-                    <OpenMatch row={r} mode={mode} tz={tz} pick={picks[r.id]} status={status[r.id] ?? null} now={now} onPick={(p) => set(r.id, p)} />
+                    <OpenMatch row={r} mode={mode} tz={tz} pick={picks[r.id]} status={status[r.id] ?? null} now={now} onGoals={(side, v) => setGoals(r.id, side, v)} onOutcome={(o) => setOutcome(r.id, o)} />
                   ) : (
                     <ClosedMatch row={r} mode={mode} tz={tz} pick={picks[r.id]} />
                   )}
@@ -171,9 +173,8 @@ export function PicksForm({
 const plate = (r: MatchRow, strength: string) => ({ "--h": r.home.color, "--a": r.away.color, "--plate": strength }) as React.CSSProperties;
 const hour = (r: MatchRow, tz: string) => new Intl.DateTimeFormat("es-MX", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(r.kickoffAt));
 
-function OpenMatch({ row: r, mode, tz, pick, status, now, onPick }: { row: MatchRow; mode: Mode; tz: string; pick: Pick | null; status: PickStatus | null; now: number; onPick: (p: Pick) => void }) {
+function OpenMatch({ row: r, mode, tz, pick, status, now, onGoals, onOutcome }: { row: MatchRow; mode: Mode; tz: string; pick: Pick | null; status: PickStatus | null; now: number; onGoals: (side: "home" | "away", v: number) => void; onOutcome: (o: Outcome) => void }) {
   const left = Date.parse(r.closesAt) - now;
-  const goals = (side: "home" | "away", v: number) => onPick({ home: pick?.home ?? 0, away: pick?.away ?? 0, [side]: v, outcome: null } as Pick);
   return (
     <article className="plate grid gap-3 rounded-2xl p-4 pt-3" style={plate(r, pick ? "44%" : "20%")}>
       <header className="flex h-6 items-center justify-between gap-2 text-sm text-[var(--color-muted-foreground)]">
@@ -192,14 +193,14 @@ function OpenMatch({ row: r, mode, tz, pick, status, now, onPick }: { row: Match
         )}
       </header>
       {mode === "solo_ganador" ? (
-        <WinnerPicker home={r.home} away={r.away} value={pick?.outcome ?? null} onChange={(o) => onPick({ home: null, away: null, outcome: o })} />
+        <WinnerPicker home={r.home} away={r.away} value={pick?.outcome ?? null} onChange={onOutcome} />
       ) : (
         <div className="grid gap-1.5">
           {(["home", "away"] as const).map((side) => (
             <div key={side} className="flex items-center gap-3">
               <Crest name={r[side].name} crestPath={r[side].crest} color={r[side].color} size={44} />
               <span className="min-w-0 flex-1 text-balance break-words font-display text-xl !leading-none sm:text-2xl">{r[side].name}</span>
-              <GoalStepper value={pick?.[side] ?? null} onChange={(v) => goals(side, v)} label={`goles de ${r[side].name}`} />
+              <GoalStepper value={pick?.[side] ?? null} onChange={(v) => onGoals(side, v)} label={`goles de ${r[side].name}`} />
             </div>
           ))}
         </div>

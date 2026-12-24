@@ -68,7 +68,8 @@ export function knockoutTies(ms: SchedMatch[]) {
       const b = legs[0].away;
       let ga = 0;
       let gb = 0;
-      let complete = true;
+      // Con solo la ida cargada falta la vuelta: nadie ha pasado todavía.
+      let complete = !(legs.length === 1 && legs[0].leg === 1);
       for (const l of legs) {
         if (!finished(l)) {
           complete = false;

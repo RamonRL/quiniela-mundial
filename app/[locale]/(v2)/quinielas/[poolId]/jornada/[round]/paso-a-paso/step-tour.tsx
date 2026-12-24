@@ -22,8 +22,8 @@ const LABEL = { H: "Gana local", D: "Empate", A: "Gana visita" } as const;
  * Paso a paso: un partido a pantalla completa, bañada en los colores de los dos
  * clubes. Se avanza con el botón, deslizando o con las flechas del teclado.
  */
-export function StepTour({ poolId, mode, tz, rows, roundName, back }: { poolId: number; mode: Mode; tz: string; rows: MatchRow[]; roundName: string; back: string }) {
-  const { picks, set, overall } = useMyPicks(poolId, rows);
+export function StepTour({ userId, poolId, mode, tz, rows, roundName, back }: { userId: string; poolId: number; mode: Mode; tz: string; rows: MatchRow[]; roundName: string; back: string }) {
+  const { picks, setGoals, setOutcome, overall } = useMyPicks(userId, poolId, rows);
   const [at, setAt] = useState(() => Math.max(0, rows.findIndex((r) => !r.pick)));
   const [dir, setDir] = useState<"step-next" | "step-prev" | "">("");
   const advance = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -88,7 +88,7 @@ export function StepTour({ poolId, mode, tz, rows, roundName, back }: { poolId: 
             away={row.away}
             value={pick?.outcome ?? null}
             onChange={(o) => {
-              set(row.id, { home: null, away: null, outcome: o });
+              setOutcome(row.id, o);
               // Elegido: pasa solo al siguiente, con un respiro para verlo marcado.
               clearTimeout(advance.current);
               advance.current = setTimeout(() => go(at + 1), 480);
@@ -100,7 +100,7 @@ export function StepTour({ poolId, mode, tz, rows, roundName, back }: { poolId: 
               <div key={side} className="grid min-w-0 content-start justify-items-center gap-3">
                 <Crest name={row[side].name} crestPath={row[side].crest} color={row[side].color} size={104} className="drop-shadow-xl" />
                 <h2 className="grid min-h-[2.1em] place-items-center text-balance break-words text-center font-display text-2xl !leading-none sm:text-3xl">{row[side].name}</h2>
-                <GoalWheel value={pick?.[side] ?? null} label={`Goles de ${row[side].name}`} onChange={(v) => set(row.id, { home: pick?.home ?? 0, away: pick?.away ?? 0, [side]: v, outcome: null } as Pick)} />
+                <GoalWheel value={pick?.[side] ?? null} label={`Goles de ${row[side].name}`} onChange={(v) => setGoals(row.id, side, v)} />
               </div>
             ))}
           </div>

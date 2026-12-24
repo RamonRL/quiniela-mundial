@@ -42,6 +42,10 @@ describe("knockoutTies", () => {
   });
 });
 
+it("con solo la ida cargada no pasa nadie", () => {
+  expect(knockoutTies([{ ...m(1, "final", "A", "B", 2, 0, 1), leg: 1 }])[0].ties[0]).toMatchObject({ complete: false, winner: null });
+});
+
 describe("quién pasa en un cruce empatado", () => {
   const legs = [m(1, "semifinales", "A", "B", 1, 0, 1), m(2, "semifinales", "B", "A", 1, 0, 4)];
   it("por penales", () => {

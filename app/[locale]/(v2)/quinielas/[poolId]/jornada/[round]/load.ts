@@ -50,5 +50,5 @@ export async function loadRound(params: Promise<{ poolId: string; round: string 
 
   const liveUrl = process.env.NEXT_PUBLIC_DATA_BASE_URL ? `${process.env.NEXT_PUBLIC_DATA_BASE_URL}/v1/${competition.slug}/${season.slug}/live.json` : null;
   const hideAds = canUse(data.tier, "no_ads");
-  return { pool, season, competition, round, rounds, matches, rows, openIds, importFrom, tz, liveUrl, hideAds };
+  return { me, pool, season, competition, round, rounds, matches, rows, openIds, importFrom, tz, liveUrl, hideAds };
 }

@@ -33,6 +33,8 @@ export async function createPoolAction(input: { name: string; seasonId: number; 
     `<b>${escapeHTML(name)}</b> · #${r.poolId} · ${mode}`,
     `👤 <code>${escapeHTML(me.email ?? me.id)}</code>`,
   ]);
+  // Refresca el menú (pestañas y selector) con la quiniela nueva.
+  revalidatePath("/quinielas");
   return { poolId: r.poolId, code: r.joinCode };
 }
 

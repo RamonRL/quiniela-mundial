@@ -11,7 +11,7 @@ import { NotesBoard } from "@/components/v2/notes-board";
 import { Face, RankAround, RankMove } from "@/components/v2/ranking";
 import { Section } from "@/components/v2/section";
 import { requireUser } from "@/lib/auth/guards";
-import { cachedStandings, heroMatches, recentActivity } from "@/lib/v2/dashboard";
+import { cachedStandings, heroMatches, recentActivity, seasonOver } from "@/lib/v2/dashboard";
 import { getPoolForMember, poolRanking } from "@/lib/v2/pools";
 import { canUse } from "@/lib/v2/rules";
 import { cn } from "@/lib/utils";
@@ -36,8 +36,8 @@ export default async function PoolHome({ params }: { params: Promise<{ poolId: s
   const at = ranking.findIndex((r) => r.userId === me.id);
   const mine = ranking[at];
   const started = ranking.some((r) => r.points > 0);
-  // Fase regular cerrada y nada por jugar: la quiniela ya tiene campeón.
-  const over = !hero.length && started;
+  // Sin partidos a la vista puede ser un hueco entre fases: solo hay campeón con la final jugada.
+  const over = !hero.length && started && (await seasonOver(season.id));
   const lonely = ranking.length < 4;
   const above = mine?.rank ? ranking.filter((r) => r.points > mine.points).at(-1) : undefined;
 
@@ -89,11 +89,17 @@ export default async function PoolHome({ params }: { params: Promise<{ poolId: s
 
         {over ? (
           <Champion row={ranking[0]} tied={ranking.filter((r) => r.rank === 1).length} season={season.name} href={`${base}/jugador/${ranking[0].userId}`} />
+        ) : !hero.length ? (
+          <div className="grid gap-2 rounded-3xl bg-[var(--color-surface-2)] p-6 sm:p-10">
+            <h2 className="text-balance font-display text-4xl sm:text-5xl">Esperando los próximos partidos</h2>
+            <p className="max-w-[48ch] text-[var(--color-muted-foreground)]">Aún no se publica la siguiente fase del {season.name}. En cuanto haya fechas podrás pronosticar aquí.</p>
+          </div>
         ) : (
           <HeroScoreboard
             matches={heroRows}
             mode={pool.mode}
             tz={me.timezone ?? competition.defaultTz}
+            userId={me.id}
             poolId={pool.id}
             liveUrl={process.env.NEXT_PUBLIC_DATA_BASE_URL ? `${process.env.NEXT_PUBLIC_DATA_BASE_URL}/v1/${competition.slug}/${season.slug}/live.json` : null}
           />
