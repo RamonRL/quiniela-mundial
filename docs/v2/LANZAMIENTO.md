@@ -15,8 +15,8 @@ PADDLE_PRICE_V2_TEAM_100=pri_01mamhxyccg4arbrgwnmqjjsze
 PADDLE_PRICE_V2_TEAM_250=pri_01mamhxytdfs05305b1g1v6yq0
 ```
 
-**Crons:** Vercel no los ejecuta (comprobado el 24 a las 17:35 UTC); activarlos en Settings → Cron Jobs.
-**Google OAuth:** funciona con el cliente de la v1; falta la marca en Google Cloud (la pantalla dice «Quiniela Mundial»).
+**Crons:** se ejecutan (sync cada minuto, comprobado el 24 a las 18:08 UTC).
+**Google OAuth:** `NEXT_PUBLIC_SUPABASE_URL` usa el dominio base de Supabase; `auth.quinielamundial.es` ya no existe (Cloudflare 1014) y rompía todo el login. Las 1.411 URLs de `profiles.avatar_url` se pasaron al dominio base. Marca en revisión manual de Google desde el 24 de diciembre.
 Falta también C4 (login real, compra real, Search Console) y borrar las variables viejas.
 
 Producción = Supabase `yrdbjwyvojsmeajcrdli` (5.128 cuentas de la v1) + proyecto Vercel `quiniela-mundial`
@@ -27,7 +27,7 @@ nuevo y las migraciones solo crean cosas en él.
 
 ### A1. Copia de seguridad
 Supabase Pro hace copia diaria; comprobar en *Database → Backups* que existe la de hoy antes de migrar.
-Además, el workflow de backup del repo (`.github/workflows`) sigue activo.
+Los workflows de backup a R2 (`backup-db`, `backup-storage`) están desactivados a mano desde el 14 de octubre de 2026.
 
 ### A2. Entorno local de lanzamiento
 `.env.launch` (cubierto por `.env*` en `.gitignore`), con valores de **producción** copiados de

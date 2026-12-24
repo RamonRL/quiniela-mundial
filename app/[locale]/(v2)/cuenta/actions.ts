@@ -24,6 +24,9 @@ export async function saveNicknameAction(_: NicknameState, form: FormData): Prom
   return { ok: true };
 }
 
+/** Ruta del avatar dentro del bucket, o null si no es nuestro. */
+const avatarPath = (url: string | null) => url?.split("/object/public/avatars/")[1]?.split("?")[0] ?? null;
+
 export type DeleteState = { error?: string };
 
 /** Elimina la cuenta. Irreversible: exige escribir ELIMINAR. */
@@ -31,6 +34,8 @@ export async function deleteAccountAction(_: DeleteState, form: FormData): Promi
   const me = await requireUser();
   if (String(form.get("confirm") ?? "").trim().toUpperCase() !== "ELIMINAR") return { error: "Escribe ELIMINAR para confirmar." };
   await deleteAccount(me.id);
+  const avatar = avatarPath(me.avatarUrl);
+  if (avatar) await deleteImage({ kind: "avatar", path: avatar }).catch(() => {});
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut().catch(() => {});
   redirect("/?cuenta=eliminada");
@@ -44,7 +49,7 @@ export async function uploadAvatarAction(form: FormData): Promise<{ ok: boolean;
   if (file.size > 2 * 1024 * 1024) return { ok: false, error: "La imagen es demasiado grande." };
   if (!sniffImage(new Uint8Array(await file.slice(0, 16).arrayBuffer()))) return { ok: false, error: "Formato no admitido." };
   if (!(await rateLimit(`avatar:${me.id}`, 5, 60_000)).ok) return { ok: false, error: "Demasiados intentos. Espera un momento." };
-  const prev = me.avatarUrl?.split("/object/public/avatars/")[1]?.split("?")[0] ?? null;
+  const prev = avatarPath(me.avatarUrl);
   const path = `${me.id}/${crypto.randomUUID()}.jpg`;
   const url = await uploadImage({ kind: "avatar", path, file });
   await db.update(profiles).set({ avatarUrl: url }).where(eq(profiles.id, me.id));
@@ -55,7 +60,7 @@ export async function uploadAvatarAction(form: FormData): Promise<{ ok: boolean;
 
 export async function removeAvatarAction(): Promise<void> {
   const me = await requireUser();
-  const prev = me.avatarUrl?.split("/object/public/avatars/")[1]?.split("?")[0] ?? null;
+  const prev = avatarPath(me.avatarUrl);
   await db.update(profiles).set({ avatarUrl: null }).where(eq(profiles.id, me.id));
   if (prev) await deleteImage({ kind: "avatar", path: prev }).catch(() => {});
   revalidatePath("/", "layout");
