@@ -1,3 +1,4 @@
+import { retryWhenPoolerFull } from "./retry";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
@@ -87,10 +88,12 @@ const client = new Proxy(raw, {
     if (prop === "unsafe") {
       return (query: string, params?: unknown[]) => {
         const exec = (values: boolean) =>
-          slot(() => {
-            const q = target.unsafe(query, params as never[]);
-            return (values ? q.values() : q) as unknown as Promise<unknown>;
-          });
+          slot(() =>
+            retryWhenPoolerFull(async () => {
+              const q = target.unsafe(query, params as never[]);
+              return (await (values ? q.values() : q)) as unknown;
+            }),
+          );
         // Perezoso, como el PendingQuery original: solo se ejecuta al await o con .values().
         return {
           then: (ok: (v: unknown) => unknown, ko?: (e: unknown) => unknown) => exec(false).then(ok, ko),
@@ -99,7 +102,7 @@ const client = new Proxy(raw, {
       };
     }
     if (prop === "begin") {
-      return (...args: unknown[]) => slot(() => (target.begin as (...a: unknown[]) => Promise<unknown>)(...args));
+      return (...args: unknown[]) => slot(() => retryWhenPoolerFull(() => (target.begin as (...a: unknown[]) => Promise<unknown>)(...args)));
     }
     return Reflect.get(target, prop, receiver);
   },

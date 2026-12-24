@@ -135,3 +135,22 @@ export async function withDbRetry<T>(
   }
   throw lastErr;
 }
+
+/**
+ * Pooler lleno (EMAXCONN): en un pico en frío, Vercel abre tantas instancias que
+ * se agotan las conexiones de cliente de Supavisor. Se rechaza al CONECTAR, así
+ * que la consulta no llegó a ejecutarse y repetirla es seguro también en
+ * escrituras. Las conexiones ociosas se sueltan a los 5 s: se espera con azar
+ * para no volver todas a la vez.
+ */
+export async function retryWhenPoolerFull<T>(run: () => Promise<T>, waits = [150, 400, 900, 1800]): Promise<T> {
+  for (const ms of waits) {
+    try {
+      return await run();
+    } catch (err) {
+      if (!/EMAXCONN|max client connections/i.test(String((err as Error)?.message))) throw err;
+      await new Promise((r) => setTimeout(r, ms * (0.5 + Math.random())));
+    }
+  }
+  return run();
+}
