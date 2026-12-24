@@ -5,20 +5,22 @@ import { useTranslations } from "next-intl";
 import { Apple, ScanLine, Share, MoreVertical, Plus } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
+import { BRAND } from "@/lib/brand";
+
 type Platform = "android" | "ios";
 
 // Apunta a la landing /instalar — detecta plataforma del visitante y
 // ofrece la mejor experiencia posible: botón nativo de instalación en
 // Android Chrome (cuando hay `beforeinstallprompt`), pasos visuales
 // dirigidos en iOS Safari, o fallback razonable en iOS Chrome / desktop.
-const PWA_URL = "https://quinielamundial.es/instalar";
+const PWA_URL = `${BRAND.url}/instalar`;
 const MOBILE_QUERY = "(max-width: 768px)";
 
 /**
  * Mini-componente embebido en el step "Llévalo en el bolsillo" del
  * tutorial. Dos modalidades según viewport:
  *
- *  - PC: QR generado al vuelo que apunta a quinielamundial.es. La
+ *  - PC: QR generado al vuelo que apunta a quinifut.com. La
  *    persona escanea con la cámara del móvil y aterriza con la web
  *    abierta; allí verá las tabs Android/iOS si vuelve a abrir el
  *    tutorial.

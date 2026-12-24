@@ -1,6 +1,7 @@
 # Lanzamiento de QuiniFut en producción — runbook
 
-**Nada de esto se ha ejecutado.** Cada paso necesita el visto bueno de Ramon. Preparado y revisado el 2026-12-03.
+Preparado el 2026-12-03; aprobado por Ramon el 2026-12-24. **Pendiente de ejecutar** (faltan accesos y la copia previa).
+Comprobado el 24: en producción solo se aplicarían la 0031 y la 0032 (30 registradas; la 0009 nunca se registró).
 
 Producción = Supabase `yrdbjwyvojsmeajcrdli` (5.128 cuentas de la v1) + proyecto Vercel `quiniela-mundial`
 (rama `main`). Hasta el paso C la v1 sigue sirviendo su página de cierre y no nota nada: el esquema `app` es
@@ -42,16 +43,17 @@ Revisadas: solo `CREATE` en el esquema `app` y claves foráneas hacia `public.pr
 set -a; . ./.env.launch; set +a
 pnpm db:migrate
 psql "$DATABASE_DIRECT_URL" -f supabase/setup-v2.sql        # RLS del esquema app
-psql "$DATABASE_DIRECT_URL" -c "select count(*) from drizzle.__drizzle_migrations"   # 32
+psql "$DATABASE_DIRECT_URL" -c "select count(*) from drizzle.__drizzle_migrations"   # 32 (30 + 2)
 ```
 
 ### A5. Temporada y escudos
 ```bash
 pnpm tsx --env-file=.env.launch scripts/v2/seed-season.ts liga-mx apertura-2026
+pnpm tsx --env-file=.env.launch scripts/v2/seed-season.ts liga-mx clausura-2027   # la vigente: 153 partidos, desde el 9-ene
 pnpm tsx --env-file=.env.launch scripts/v2/import-crests.ts   # escudos HD → R2 de producción (~20 min por el límite de TheSportsDB)
 pnpm tsx --env-file=.env.launch scripts/v2/check-coverage.ts  # 100 % de partidos mapeados
 ```
-Clausura 2027: lo carga el cron diario (`/api/v2/cron/seed`) en cuanto el proveedor lo publique.
+Clausura 2027 ya publicado y probado en staging; el cron diario (`/api/v2/cron/seed`) recoge los cambios de horario.
 
 ### A6. Supabase Storage
 Bucket público `pools` (logos de quiniela, Pase 100) en producción, igual que en staging.
