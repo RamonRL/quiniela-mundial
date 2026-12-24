@@ -1,6 +1,6 @@
 # QuiniFut v2 — Estado
 
-Última actualización: 2026-12-03. Rama `v2`. El estado final del Mundial está en el tag `mundial-2026`.
+Última actualización: 2026-12-24. Rama `v2`. El estado final del Mundial está en el tag `mundial-2026`.
 Plan y decisiones: [`docs/v2/PLAN.md`](docs/v2/PLAN.md).
 
 ## Fase 0 — Preparación ✅
@@ -43,13 +43,14 @@ Hecho:
 
 Pendiente (orden aproximado):
 - [ ] Revisión legal de los textos; marcar `LEGAL_REVIEWED = true`.
-- [ ] Clausura 2027 cuando el proveedor lo publique (el cron diario lo recogerá).
+- [x] Clausura 2027 cargado (153 partidos, desde el 9-ene).
 - [x] Código de la v1 retirado (rutas, APIs, scripts, idiomas en/fr/pt); restos de Paddle y Telegram limpios.
-- [x] Archivo estático del Mundial generado (`docs/v2/ARCHIVO-MUNDIAL.md`) y 301 de quinielamundial.es en `next.config.ts`. **Publicarlo** en mundial.quinifut.com: pendiente de aprobación.
+- [x] Archivo estático del Mundial generado (`docs/v2/ARCHIVO-MUNDIAL.md`) y 301 de quinielamundial.es en `next.config.ts`. Publicado en mundial.quinifut.com.
 - [x] JS móvil más ligero (Sentry sin trazas en navegador, Replay diferido, fuentes recortadas).
 - [x] Política de cookies lista para AdSense (`ADS_ENABLED`), fiel a la etiqueta de Google Ads actual.
-- [x] Runbook de producción revisado: `docs/v2/LANZAMIENTO.md` (migraciones 0031/0032, RLS, temporada, escudos, R2, Paddle live, variables, dominios, Auth). **Nada ejecutado**.
-- [ ] Lanzamiento: ejecutar LANZAMIENTO.md con aprobación.
+- [x] Runbook de producción revisado: `docs/v2/LANZAMIENTO.md` (migraciones 0031/0032, RLS, temporada, escudos, R2, Paddle live, variables, dominios, Auth).
+- [x] **Lanzado el 2026-12-24** en quinifut.com (BD, R2, escudos, Clausura 2027, Auth, dominios, 301, archivo del Mundial).
+- [ ] Paddle live (LANZAMIENTO.md §A7): los pases aún no se pueden comprar.
 - [x] Novedades en la portada (`/gestion/novedades`).
 - [ ] Patrocinadores por quiniela (tabla `pool_sponsors` sin UI): falta decidir en qué pase.
 - [ ] Lighthouse móvil ≥ 90: queda el JS base (~450 KB). Detalle en docs/v2/loadtest/2026-12-03-navegacion.md.

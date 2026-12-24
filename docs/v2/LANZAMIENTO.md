@@ -1,7 +1,11 @@
 # Lanzamiento de QuiniFut en producción — runbook
 
-Preparado el 2026-12-03; aprobado por Ramon el 2026-12-24. **Pendiente de ejecutar** (faltan accesos y la copia previa).
-Comprobado el 24: en producción solo se aplicarían la 0031 y la 0032 (30 registradas; la 0009 nunca se registró).
+**LANZADO el 2026-12-24.** Hecho: A1–A6, A8 (sin Paddle), A9, C1–C3. La vuelta atrás en Vercel es
+`dpl_BWn7ykyz6YigpB4iYHkq52fQk3bQ` (última v1).
+
+**Pendiente:** A7 completo (productos, precios, webhook, `PADDLE_PRICE_V2_*`, `PADDLE_WEBHOOK_SECRET`, aprobación del
+dominio quinifut.com en Paddle, URL de pago por defecto y nombre en el extracto, hoy `QMUNDIAL`). Hasta entonces los
+botones de compra salen desactivados. Falta también C4 (login real, compra real, Search Console) y borrar las variables viejas.
 
 Producción = Supabase `yrdbjwyvojsmeajcrdli` (5.128 cuentas de la v1) + proyecto Vercel `quiniela-mundial`
 (rama `main`). Hasta el paso C la v1 sigue sirviendo su página de cierre y no nota nada: el esquema `app` es

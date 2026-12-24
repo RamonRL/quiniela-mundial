@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 QuiniFut (quinifut.com): quinielas de Liga MX (y Centroamérica, deshabilitada) para grupos y empresas. Each pool predicts every match of a round (score or winner-only mode); points come from real results synced from API-Football. Formerly "Quiniela Mundial 2026" (archived at tag `mundial-2026`).
 
-## v2 (QuiniFut) — branch `v2`, in progress
+## v2 (QuiniFut) — live since 2026-12-24 (`main` = production)
 
-The repo is being turned into **QuiniFut** (Liga MX + Centroamérica). Plan and decisions: `docs/v2/PLAN.md` and ADRs in `docs/v2/`; status in `PROGRESS.md`. The v1 code has been removed (only `lib/db/schema.ts` stays declared). Launch runbook: `docs/v2/LANZAMIENTO.md` (nothing executed in production without Ramon's approval).
+The repo is being turned into **QuiniFut** (Liga MX + Centroamérica). Plan and decisions: `docs/v2/PLAN.md` and ADRs in `docs/v2/`; status in `PROGRESS.md`. The v1 code has been removed (only `lib/db/schema.ts` stays declared). Launch runbook and pending steps: `docs/v2/LANZAMIENTO.md`.
 
 - **Schema**: v2 tables live in the Postgres schema `app` (`lib/db/schema-v2.ts`). `lib/db/schema.ts` (v1, `public`) stays declared so drizzle-kit never generates DROPs. Use `pnpm db:generate` + `pnpm db:migrate` (never `db:push`: production is shared with the v1 archive). Check every generated migration has no DROP/ALTER on `public`.
 - **Environments**: `.env.local` points to **staging** (`quinifut-staging`). Never point local at production (`.env.prod.backup`). Vercel preview vars for branch `v2` → staging + Paddle sandbox; production-only vars are not exposed to previews.
