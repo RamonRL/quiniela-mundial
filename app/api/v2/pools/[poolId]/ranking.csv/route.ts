@@ -22,7 +22,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ poolId: st
   };
   const lines = [
     ["Posición", "Apodo", "Departamento", "Puntos", "Exactos"].map(cell).join(","),
-    ...ranking.map((r, i) => [r.rank ?? i + 1, r.nickname ?? r.email.split("@")[0], deptOf.get(r.userId) ?? "", r.points, r.exactCount].map(cell).join(",")),
+    ...ranking.map((r, i) => [r.rank ?? i + 1, r.name, deptOf.get(r.userId) ?? "", r.points, r.exactCount].map(cell).join(",")),
   ];
   const filename = `ranking-${p.pool.name.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}.csv`;
   return new NextResponse("﻿" + lines.join("\r\n"), {

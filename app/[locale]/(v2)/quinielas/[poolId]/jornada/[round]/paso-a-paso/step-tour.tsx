@@ -7,13 +7,14 @@ import { TutorialConfetti } from "@/components/tutorial/confetti";
 import { Crest } from "@/components/v2/crest";
 import { GoalWheel } from "@/components/v2/goal-wheel";
 import { Mascot } from "@/components/v2/mascot";
+import { SaveStatus } from "@/components/v2/save-status";
 import { useMyPicks } from "@/components/v2/use-picks";
 import { WinnerPicker } from "@/components/v2/winner-picker";
 import { Button } from "@/components/ui/button";
 import type { Pick } from "@/lib/v2/pick-queue";
 import type { Mode, Outcome } from "@/lib/scoring/quiniela";
 import { cn } from "@/lib/utils";
-import { SaveStatus, type MatchRow } from "../picks-form";
+import type { MatchRow } from "../picks-form";
 
 const LABEL = { H: "Gana local", D: "Empate", A: "Gana visita" } as const;
 

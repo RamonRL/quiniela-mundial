@@ -24,6 +24,8 @@ export async function heroMatches(seasonId: number, poolId: number, userId: stri
       homeScore: matches.homeScore,
       awayScore: matches.awayScore,
       leg: matches.leg,
+      // Con cierre por jornada manda el primer partido de la jornada.
+      roundStart: sql<string>`(select min(x.kickoff_at) from app.matches x where x.round_id = ${matches.roundId})`,
       roundSlug: rounds.slug,
       roundName: rounds.name,
       home: { name: home.name, short: home.shortName, crest: home.crestPath, color: home.colorPrimary },

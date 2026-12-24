@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Check, ChevronDown, CloudOff, Copy, Loader2, Lock, Timer, Zap } from "lucide-react";
+import { ChevronDown, Copy, Loader2, Lock, Timer, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Crest } from "@/components/v2/crest";
 import { GoalStepper } from "@/components/v2/goal-stepper";
+import { SaveStatus } from "@/components/v2/save-status";
 import { useLiveRows } from "@/components/v2/use-live";
 import { useMyPicks } from "@/components/v2/use-picks";
 import { WinnerPicker, type PickTeam } from "@/components/v2/winner-picker";
@@ -51,19 +52,6 @@ function closesIn(ms: number) {
   const h = Math.floor(m / 60);
   if (h < 48) return `${h} h ${m % 60} min`;
   return `${Math.floor(h / 24)} días`;
-}
-
-/** Aviso discreto de guardado: nunca tapa ni bloquea. */
-export function SaveStatus({ status, className }: { status: PickStatus | null; className?: string }) {
-  const s = status && { saving: [Loader2, "Guardando"], saved: [Check, "Guardado"], retry: [CloudOff, "Sin conexión, reintentando"], closed: [Lock, "Cerrado"] }[status];
-  if (!s) return null;
-  const Icon = s[0] as typeof Check;
-  return (
-    <span role="status" className={cn("flex items-center gap-1.5 whitespace-nowrap text-sm", status === "retry" ? "text-[var(--color-warning)]" : "text-[var(--color-muted-foreground)]", className)}>
-      <Icon key={status} className={cn("size-4", status === "saving" ? "animate-spin" : "pop", status === "saved" && "text-[var(--color-success)]")} />
-      {s[1] as string}
-    </span>
-  );
 }
 
 export function PicksForm({

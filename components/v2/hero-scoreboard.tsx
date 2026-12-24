@@ -2,168 +2,186 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ArrowRight, Check, Lock } from "lucide-react";
+import { SaveStatus } from "@/components/v2/save-status";
 import { Crest } from "@/components/v2/crest";
+import { GoalStepper } from "@/components/v2/goal-stepper";
 import { useLiveRows } from "@/components/v2/use-live";
+import { useMyPicks } from "@/components/v2/use-picks";
+import { WinnerPicker, type PickTeam } from "@/components/v2/winner-picker";
 import { Button } from "@/components/ui/button";
+import type { Pick } from "@/lib/v2/pick-queue";
 import { scorePick, type Mode, type Outcome } from "@/lib/scoring/quiniela";
 import { cn } from "@/lib/utils";
 
-type Team = { name: string; short: string | null; crest: string | null; color: string };
 export type HeroMatch = {
   id: number;
   kickoffAt: string;
+  closesAt: string;
   status: string;
   minute: number | null;
   score: { home: number; away: number } | null;
   roundSlug: string;
   roundName: string;
   leg: number | null;
-  home: Team;
-  away: Team;
+  home: PickTeam;
+  away: PickTeam;
   pick: { home: number | null; away: number | null; outcome: Outcome | null } | null;
 };
 
-function useTick(ms: number) {
+const LABEL = { H: "Local", D: "Empate", A: "Visita" } as const;
+const labelOf = (p: Pick | null) => (!p ? null : p.outcome ? LABEL[p.outcome] : `${p.home}-${p.away}`);
+
+/** Cuenta atrás: por segundos solo el último día, que es cuando importa. */
+function Countdown({ to }: { to: string }) {
   const [now, setNow] = useState(() => Date.now());
+  const left = Date.parse(to) - now;
+  const fast = left < 86_400_000;
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), ms);
+    const t = setInterval(() => setNow(Date.now()), fast ? 1000 : 30_000);
     return () => clearInterval(t);
-  }, [ms]);
-  return now;
-}
-
-function parts(ms: number) {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
-}
-
-const pickLabel = (mode: Mode, p: HeroMatch["pick"]) =>
-  !p ? null : mode === "marcador" ? (p.home != null ? `${p.home}-${p.away}` : null) : p.outcome ? { H: "Local", D: "Empate", A: "Visita" }[p.outcome] : null;
-
-function Side({ team, align, big }: { team: Team; align: "start" | "end"; big: boolean }) {
+  }, [fast]);
+  const s = Math.max(0, Math.floor(left / 1000));
+  const two = (n: number) => String(n).padStart(2, "0");
+  const days = Math.floor(s / 86400);
   return (
-    <div className={cn("flex min-w-0 flex-col items-center gap-2 text-center", align === "end" && "")}>
-      <Crest name={team.name} crestPath={team.crest} color={team.color} size={big ? 72 : 48} />
-      <span className={cn("line-clamp-2 max-w-full break-words font-display !leading-[1.1] tracking-tight", big ? "text-base sm:text-2xl" : "text-sm")}>{team.name}</span>
-    </div>
+    <span suppressHydrationWarning className={cn("font-display text-2xl tabular", left < 3_600_000 && "text-[var(--color-arena)]")}>
+      {fast ? `${two(Math.floor(s / 3600))}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}` : days === 1 ? "1 día" : `${days} días`}
+    </span>
   );
 }
 
-/** Marcador "de televisión": en vivo con glow y minuto; si no, cuenta atrás al siguiente. */
+/**
+ * Lo primero de la quiniela: el partido que toca, en grande, y se pronostica
+ * aquí mismo. La tira de abajo cambia de partido sin salir de la pantalla.
+ */
 export function HeroScoreboard({ matches: initial, liveUrl, mode, tz, poolId }: { matches: HeroMatch[]; liveUrl: string | null; mode: Mode; tz: string; poolId: number }) {
   const matches = useLiveRows(initial, liveUrl);
-  const now = useTick(1000);
-  const live = matches.filter((m) => m.status === "live");
-  const upcoming = matches.filter((m) => m.status === "scheduled" && new Date(m.kickoffAt).getTime() > now);
-  const featured = live.length ? live.slice(0, 2) : upcoming.slice(0, 1);
-  const rest = matches.filter((m) => !featured.includes(m)).slice(0, 4);
-  const fmt = new Intl.DateTimeFormat("es-MX", { timeZone: tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const { picks, set, status } = useMyPicks(poolId, matches);
+  // Primero lo que está en juego; si no, lo primero que me falta.
+  const [chosen, setChosen] = useState(() => (initial.find((m) => m.status === "live") ?? initial.find((m) => !m.pick) ?? initial[0])?.id);
+  const m = matches.find((x) => x.id === chosen) ?? matches[0];
+  if (!m) return null;
 
-  if (!featured.length) return null;
-  const isLive = live.length > 0;
+  const pick = picks[m.id];
+  const live = m.status === "live";
+  const open = !live && m.status === "scheduled" && Date.parse(m.closesAt) > Date.now() && status[m.id] !== "closed";
+  const res = pick && m.score ? scorePick(mode, pick.outcome ? { outcome: pick.outcome } : { home: pick.home!, away: pick.away! }, m.score) : null;
+  const when = new Intl.DateTimeFormat("es-MX", { timeZone: tz, weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(m.kickoffAt));
+  const missing = matches.filter((x) => x.status === "scheduled" && !picks[x.id]).length;
+  const round = `/quinielas/${poolId}/jornada/${m.roundSlug}`;
 
   return (
-    <section data-tutorial-id="v2-hero" className={cn("relative overflow-hidden rounded-2xl border bg-[var(--color-surface)]", isLive ? "border-[var(--color-arena)]/60 shadow-[var(--shadow-arena)]" : "border-[var(--color-border)]")}>
-      <div aria-hidden className={cn("spotlight pointer-events-none absolute inset-0", isLive ? "opacity-100" : "opacity-60")} />
-      <div aria-hidden className="pitch-grid pointer-events-none absolute inset-0 opacity-[0.06]" />
-      <div className="relative grid gap-5 p-5 sm:p-7">
-        <div className="flex items-center justify-between font-mono text-[0.6rem] uppercase tracking-[0.24em] text-[var(--color-muted-foreground)]">
-          <span className="flex items-center gap-2">
-            {isLive ? (
-              <>
-                <span className="relative flex size-2.5">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-[var(--color-arena)] opacity-75" />
-                  <span className="relative inline-flex size-2.5 rounded-full bg-[var(--color-arena)]" />
-                </span>
-                <b className="text-[var(--color-arena)]">En vivo</b>
-              </>
+    <section
+      data-tutorial-id="v2-hero"
+      aria-label={live ? "Partido en vivo" : "Próximo partido"}
+      className={cn("plate overflow-hidden rounded-3xl", live && "ring-2 ring-[var(--color-arena)]")}
+      style={{ "--h": m.home.color, "--a": m.away.color, "--plate": "62%" } as React.CSSProperties}
+    >
+      <div key={m.id} className="grid gap-5 p-5 sm:p-8">
+        <header className="flex min-h-8 items-center justify-between gap-3">
+          <p className="text-sm sm:text-base">
+            {live ? (
+              <span className="flex items-center gap-2 font-semibold">
+                <span className="size-2.5 animate-pulse rounded-full bg-[var(--color-arena)]" /> En vivo{m.minute ? ` · ${m.minute}'` : ""}
+              </span>
             ) : (
-              "Próximo partido"
+              <>
+                <span className="block font-semibold">
+                  {m.roundName}
+                  {m.leg ? ` · ${m.leg === 1 ? "Ida" : "Vuelta"}` : ""}
+                </span>
+                <span className="block text-[var(--color-foreground)]/75 first-letter:uppercase">{when}</span>
+              </>
             )}
-          </span>
-          <span>{featured[0].roundName}</span>
-        </div>
+          </p>
+          {open && (
+            <p className="text-right text-sm">
+              <span className="block text-[var(--color-foreground)]/75">Cierra en</span>
+              <Countdown to={m.closesAt} />
+            </p>
+          )}
+        </header>
 
-        {featured.map((m) => {
-          const pick = m.pick && (mode === "marcador" ? m.pick.home != null && { home: m.pick.home!, away: m.pick.away! } : m.pick.outcome && { outcome: m.pick.outcome });
-          const res = pick && m.score ? scorePick(mode, pick, m.score) : null;
-          const t = parts(new Date(m.kickoffAt).getTime() - now);
-          const label = pickLabel(mode, m.pick);
-          return (
-            <div key={m.id} className="grid gap-4">
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                <Side team={m.home} align="start" big={featured.length === 1} />
-                {m.status === "live" ? (
-                  <div className="grid justify-items-center">
-                    <span className="font-display text-6xl leading-none tabular text-[var(--color-arena)] glow-arena sm:text-7xl">
-                      {m.score?.home ?? 0}-{m.score?.away ?? 0}
-                    </span>
-                    <span className="mt-1 font-mono text-xs text-[var(--color-arena)]">{m.minute ? `${m.minute}'` : "En juego"}</span>
-                  </div>
-                ) : (
-                  <div className="grid justify-items-center gap-1">
-                    <span suppressHydrationWarning className="flex items-baseline gap-1 font-display leading-none tabular">
-                      {t.d > 0 && (
-                        <>
-                          <span className="text-4xl sm:text-5xl">{t.d}</span>
-                          <span className="text-sm text-[var(--color-muted-foreground)]">d</span>
-                        </>
-                      )}
-                      <span suppressHydrationWarning className="text-4xl text-[var(--color-arena)] glow-arena sm:text-5xl">
-                        {String(t.h).padStart(2, "0")}:{String(t.m).padStart(2, "0")}
-                        {t.d === 0 && <span suppressHydrationWarning className="text-2xl">:{String(t.s).padStart(2, "0")}</span>}
-                      </span>
-                    </span>
-                    <span className="font-mono text-[0.6rem] uppercase tracking-[0.16em] text-[var(--color-muted-foreground)]">{fmt.format(new Date(m.kickoffAt))}</span>
-                  </div>
-                )}
-                <Side team={m.away} align="end" big={featured.length === 1} />
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                {label ? (
-                  <p className="flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)]/60 px-4 py-1.5 text-sm">
-                    <span className="font-mono text-[0.6rem] uppercase tracking-[0.2em] text-[var(--color-muted-foreground)]">Tu pronóstico</span>
-                    <b className="font-display text-lg tabular">{label}</b>
-                    {res && (
-                      <span className={cn("rounded-full px-2 font-mono text-xs font-semibold", res.points > 0 ? "bg-[var(--color-arena)] text-white" : "bg-[var(--color-surface-2)] text-[var(--color-muted-foreground)]")}>
-                        +{res.points}
-                      </span>
-                    )}
-                  </p>
-                ) : m.status === "scheduled" ? (
-                  <Button asChild>
-                    <Link href={`/quinielas/${poolId}/jornada/${m.roundSlug}`}>Pronosticar este partido</Link>
-                  </Button>
-                ) : (
-                  <p className="text-sm text-[var(--color-muted-foreground)]">No pronosticaste este partido.</p>
+        {open && mode === "solo_ganador" ? (
+          <WinnerPicker big home={m.home} away={m.away} value={pick?.outcome ?? null} onChange={(o) => set(m.id, { home: null, away: null, outcome: o })} />
+        ) : (
+          <div className="stagger grid grid-cols-[1fr_auto_1fr] items-start gap-2 sm:gap-6">
+            {(["home", "away"] as const).map((side) => (
+              <div key={side} className={cn("grid min-w-0 justify-items-center gap-3 text-center", side === "away" && "order-3")}>
+                <Crest name={m[side].name} crestPath={m[side].crest} color={m[side].color} size={104} className="size-24! drop-shadow-xl sm:size-28!" />
+                <span className="grid min-h-[2em] place-items-center text-balance break-words font-display text-2xl sm:text-3xl">{m[side].name}</span>
+                {open && (
+                  <GoalStepper
+                    value={pick?.[side] ?? null}
+                    label={`goles de ${m[side].name}`}
+                    onChange={(v) => set(m.id, { home: pick?.home ?? 0, away: pick?.away ?? 0, [side]: v, outcome: null } as Pick)}
+                  />
                 )}
               </div>
-            </div>
-          );
-        })}
-
-        {rest.length > 0 && (
-          <div className="-mx-5 flex snap-x gap-2 overflow-x-auto border-t border-dashed border-[var(--color-border)] px-5 pt-4 [scrollbar-width:none] sm:-mx-7 sm:px-7">
-            {rest.map((m) => {
-              const t = parts(new Date(m.kickoffAt).getTime() - now);
-              return (
-                <Link
-                  key={m.id}
-                  href={`/quinielas/${poolId}/jornada/${m.roundSlug}`}
-                  className="flex shrink-0 snap-start items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/50 px-3 py-2 transition hover:border-[var(--color-arena)]/50"
-                >
-                  <Crest name={m.home.name} crestPath={m.home.crest} color={m.home.color} size={22} />
-                  <span suppressHydrationWarning className="font-mono text-[0.62rem] tabular text-[var(--color-muted-foreground)]">
-                    {m.status === "live" ? <b className="text-[var(--color-arena)]">{m.score?.home}-{m.score?.away}</b> : t.d > 0 ? `${t.d}d ${t.h}h` : `${t.h}h ${t.m}m`}
-                  </span>
-                  <Crest name={m.away.name} crestPath={m.away.crest} color={m.away.color} size={22} />
-                  {!m.pick && m.status === "scheduled" && <span className="size-1.5 rounded-full bg-[var(--color-arena)]" title="Sin pronóstico" />}
-                </Link>
-              );
-            })}
+            ))}
+            <span className="order-2 self-center font-display tabular">
+              {live ? (
+                <span key={`${m.score?.home}-${m.score?.away}`} className="pop block text-7xl sm:text-8xl">
+                  {m.score?.home ?? 0}-{m.score?.away ?? 0}
+                </span>
+              ) : null}
+            </span>
           </div>
         )}
+
+        <footer className="flex min-h-11 flex-wrap items-center justify-between gap-3">
+          {open ? (
+            status[m.id] ? (
+              <SaveStatus status={status[m.id]} className="text-[var(--color-foreground)]" />
+            ) : (
+              <span className="text-sm text-[var(--color-foreground)]/75">{pick ? "Puedes cambiarlo hasta que cierre" : "¿Cómo queda?"}</span>
+            )
+          ) : (
+            <span className="flex items-center gap-2 text-sm">
+              {!live && <Lock className="size-4" />}
+              {pick ? (
+                <>
+                  Pusiste <b className="font-display text-xl tabular">{labelOf(pick)}</b>
+                </>
+              ) : (
+                "No pronosticaste este partido"
+              )}
+              {res && <b className="rounded-full bg-[var(--color-foreground)] px-2.5 py-0.5 text-[var(--color-bg)] tabular">+{res.points}</b>}
+            </span>
+          )}
+          <Button asChild variant={missing ? "default" : "ghost"}>
+            <Link href={missing ? `${round}/paso-a-paso` : round}>
+              {missing ? "Pronosticar todos" : "Ver la jornada"} <ArrowRight />
+            </Link>
+          </Button>
+        </footer>
       </div>
+
+      {matches.length > 1 && (
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto bg-[var(--color-bg)]/45 p-2">
+          {matches.map((x) => {
+            const on = x.id === m.id;
+            const label = x.status === "live" ? `${x.score?.home ?? 0}-${x.score?.away ?? 0}` : labelOf(picks[x.id]);
+            return (
+              <button
+                key={x.id}
+                type="button"
+                aria-pressed={on}
+                aria-label={`${x.home.name} contra ${x.away.name}${label ? `, ${label}` : ", sin pronosticar"}`}
+                onClick={() => setChosen(x.id)}
+                className={cn("press flex h-14 min-w-31 flex-1 items-center justify-center gap-2 rounded-2xl px-3", on ? "bg-[var(--color-foreground)]/18" : "hover:bg-[var(--color-foreground)]/8")}
+              >
+                <Crest name={x.home.name} crestPath={x.home.crest} color={x.home.color} size={28} />
+                <span className={cn("grid min-w-6 place-items-center whitespace-nowrap font-display text-lg tabular", x.status === "live" && "text-[var(--color-arena)]")}>
+                  {!label ? <span className="size-1.5 rounded-full bg-[var(--color-arena)]" /> : x.status !== "live" && picks[x.id]?.outcome ? <Check className="size-4" strokeWidth={3} /> : label}
+                </span>
+                <Crest name={x.away.name} crestPath={x.away.crest} color={x.away.color} size={28} />
+              </button>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

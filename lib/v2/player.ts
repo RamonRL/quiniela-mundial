@@ -15,8 +15,7 @@ export async function playerProfile(poolId: number, userId: string) {
   const [who] = await db
     .select({
       userId: poolMembers.userId,
-      nickname: profiles.nickname,
-      email: profiles.email,
+      name: sql<string>`coalesce(${profiles.nickname}, 'Sin apodo')`,
       avatarUrl: profiles.avatarUrl,
       joinedAt: poolMembers.joinedAt,
       points: sql<number>`coalesce(${poolLeaderboard.points}, 0)`,

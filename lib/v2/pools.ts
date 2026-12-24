@@ -129,15 +129,15 @@ export async function getPoolForMember(userId: string, poolId: number) {
 /** Ranking: lectura de la tabla materializada; miembros sin puntos al final. */
 /** Ranking de la quiniela (caché compartida por sus miembros, ver pool-cache). */
 export function poolRanking(poolId: number) {
-  return cachedPerPool("ranking", poolId, () => poolRankingFresh(poolId));
+  return cachedPerPool("ranking-v2", poolId, () => poolRankingFresh(poolId));
 }
 
 async function poolRankingFresh(poolId: number) {
   return db
     .select({
       userId: poolMembers.userId,
-      nickname: profiles.nickname,
-      email: profiles.email,
+      // Nunca el correo: estas filas llegan al navegador de todos los miembros.
+      name: sql<string>`coalesce(${profiles.nickname}, 'Sin apodo')`,
       avatarUrl: profiles.avatarUrl,
       points: sql<number>`coalesce(${poolLeaderboard.points}, 0)`,
       exactCount: sql<number>`coalesce(${poolLeaderboard.exactCount}, 0)`,

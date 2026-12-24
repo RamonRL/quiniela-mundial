@@ -162,6 +162,9 @@
     }
     @keyframes goal-flash { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 
+    .podium-step { animation: podium 520ms var(--ease-snap) backwards; animation-delay: calc(var(--i, 0) * 60ms); transform-origin: bottom; }
+    @keyframes podium { from { transform: scaleY(0.15); opacity: 0; } }
+
     .shake { animation: shake 320ms var(--ease-snap); }
     @keyframes shake { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
 

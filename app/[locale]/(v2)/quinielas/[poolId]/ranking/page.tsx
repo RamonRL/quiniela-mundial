@@ -1,9 +1,8 @@
-import { AdSlot } from "@/components/v2/ad-slot";
 import { notFound } from "next/navigation";
-import { ListOrdered } from "lucide-react";
-import { EmptyState } from "@/components/shell/empty-state";
 import { PageHeader } from "@/components/shell/page-header";
-import { MyPosition, Podium, Standings } from "@/components/v2/ranking";
+import { AdSlot } from "@/components/v2/ad-slot";
+import { Podium, Standings } from "@/components/v2/ranking";
+import { Section } from "@/components/v2/section";
 import { requireUser } from "@/lib/auth/guards";
 import { departmentRanking } from "@/lib/v2/pool-admin";
 import { getPoolForMember, poolRanking } from "@/lib/v2/pools";
@@ -16,55 +15,37 @@ export default async function RankingPage({ params }: { params: Promise<{ poolId
   const poolId = Number((await params).poolId);
   const data = Number.isInteger(poolId) ? await getPoolForMember(me.id, poolId) : null;
   if (!data) notFound();
-  const { pool, season, competition, tier } = data;
+  const { pool, tier } = data;
   const [rows, depts] = await Promise.all([poolRanking(pool.id), canUse(tier, "departments") ? departmentRanking(pool.id) : []]);
   const playerBase = `/quinielas/${pool.id}/jugador`;
   const started = rows.some((r) => r.points > 0);
+  const top = Math.max(1, ...depts.map((d) => Number(d.avg)));
 
   return (
-    <div className="grid gap-8">
-      <PageHeader title="Ranking" description={`${pool.name} · ${rows.length} participantes`} />
-      {!started && (
-        <EmptyState
-          icon={<ListOrdered className="size-6" />}
-          title="Aún no hay puntos"
-          description="El ranking se mueve en cuanto termina el primer partido. Mientras tanto, aquí está el orden de llegada."
-        />
-      )}
+    <div className="grid grid-cols-1 gap-8">
+      <PageHeader title="Ranking" description={started ? undefined : "Todos en cero. Se mueve solo en cuanto termina el primer partido."} />
       {started && <Podium rows={rows} meId={me.id} playerBase={playerBase} />}
-      {started && <MyPosition rows={rows} meId={me.id} href={`${playerBase}/${me.id}`} />}
       <AdSlot placement="ranking" hideAds={canUse(tier, "no_ads")} />
-      <Standings rows={rows} meId={me.id} playerBase={playerBase} />
-
       {depts.length > 0 && (
-        <section className="grid gap-3">
-          <div className="flex items-center gap-3">
-            <span className="h-px w-6 bg-[var(--color-arena)]" />
-            <h2 className="font-mono text-[0.6rem] uppercase tracking-[0.32em] text-[var(--color-muted-foreground)]">Departamentos · media de puntos</h2>
-            <span className="h-px flex-1 bg-[var(--color-border)]" />
-          </div>
-          <ol className="grid gap-3 sm:grid-cols-2">
+        <Section title="Por departamento">
+          <p className="text-sm text-[var(--color-muted-foreground)]">Media de puntos por persona, para que el tamaño no decida.</p>
+          <ol className="grid gap-2">
             {depts.map((d, i) => (
-              <li
-                key={d.departmentId}
-                className="rise-in relative overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
-                style={{ borderColor: d.color ? `color-mix(in oklch, ${d.color} 45%, transparent)` : undefined }}
-              >
-                <div aria-hidden className="absolute inset-0 opacity-[0.08]" style={{ background: d.color ? `linear-gradient(135deg, ${d.color}, transparent 70%)` : undefined }} />
-                <div className="relative flex items-center gap-4">
-                  <span className={`font-display text-4xl tabular ${i === 0 ? "text-[var(--color-arena)] glow-arena" : "text-[var(--color-muted-foreground)]"}`}>{i + 1}</span>
-                  <span className="text-3xl" aria-hidden>{d.emoji ?? "🏢"}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-xl tracking-tight">{d.name}</span>
-                    <span className="block font-mono text-[0.6rem] uppercase tracking-[0.2em] text-[var(--color-muted-foreground)]">{d.members} miembros</span>
-                  </span>
-                  <span className="font-display text-3xl tabular">{d.avg}</span>
-                </div>
+              <li key={d.departmentId} className="club relative flex min-h-16 items-center gap-4 overflow-hidden rounded-2xl bg-[var(--color-surface-2)] px-4" style={{ "--c": d.color ?? undefined } as React.CSSProperties}>
+                <span aria-hidden className="bar-grow absolute inset-y-0 left-0 bg-[var(--club)] opacity-35" style={{ width: `${(Number(d.avg) / top) * 100}%`, animationDelay: `${i * 60}ms` }} />
+                <span className="relative w-6 text-center font-display text-2xl tabular">{i + 1}</span>
+                {d.emoji && <span className="relative text-2xl" aria-hidden>{d.emoji}</span>}
+                <span className="relative min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{d.name}</span>
+                  <span className="block text-sm text-[var(--color-foreground)]/70">{d.members === 1 ? "1 persona" : `${d.members} personas`}</span>
+                </span>
+                <span className="relative font-display text-3xl tabular">{d.avg}</span>
               </li>
             ))}
           </ol>
-        </section>
+        </Section>
       )}
+      <Standings rows={rows} meId={me.id} playerBase={playerBase} />
     </div>
   );
 }
