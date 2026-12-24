@@ -55,3 +55,5 @@ next-env.d.ts
 # Archivo estático generado del Mundial (scripts/v2/archive-mundial.ts)
 /archive/
 auth-config-backup-*.json
+
+loadtest/demo.json

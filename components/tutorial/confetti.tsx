@@ -22,7 +22,7 @@ type Particle = {
   size: number;
 };
 
-const PALETTE = ["#b8895a", "#fafafa", "#c89b6e", "#a07849", "#e8d4b8"];
+const PALETTE = ["#e5352b", "#ffffff", "#f5b82e", "#1f9d55", "#ff7a6b"];
 const DURATION_MS = 2200;
 const GRAVITY = 0.4;
 const DRAG = 0.99;

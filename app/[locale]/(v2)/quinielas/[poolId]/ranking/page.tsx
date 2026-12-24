@@ -23,7 +23,7 @@ export default async function RankingPage({ params }: { params: Promise<{ poolId
 
   return (
     <div className="grid gap-8">
-      <PageHeader eyebrow={`${competition.name} · ${season.name}`} title="Ranking" description={`${pool.name} · ${rows.length} participantes`} />
+      <PageHeader title="Ranking" description={`${pool.name} · ${rows.length} participantes`} />
       {!started && (
         <EmptyState
           icon={<ListOrdered className="size-6" />}

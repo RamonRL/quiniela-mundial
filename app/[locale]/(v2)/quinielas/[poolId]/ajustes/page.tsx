@@ -85,7 +85,7 @@ export default async function AjustesPage({ params }: { params: Promise<{ poolId
 
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow={pool.name} title="Ajustes" description="Personaliza tu quiniela y gestiona a sus participantes." />
+      <PageHeader title="Ajustes" description="Personaliza tu quiniela y gestiona a sus participantes." />
 
       <Block icon={<PenLine className="size-5" />} title="Nombre">
         <SettingsForm action={renameAction} poolId={id} submit="Guardar" inline>

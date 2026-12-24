@@ -1,102 +1,54 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import { Mascot } from "@/components/v2/mascot";
 import { Wordmark } from "@/components/v2/shell";
-import { LoginForm } from "./login-form";
 import { safeNext } from "@/lib/auth/post-signin";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { LoginForm } from "./login-form";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("login");
-  return {
-    title: t("metaTitle"),
-    // El login es para el usuario, no para Google. Sin esto, GSC reporta
-    // las variantes `/login?next=...` como duplicadas sin canonical.
-    robots: { index: false, follow: false },
-  };
-}
+// Sin indexar: GSC reportaba las variantes `/login?next=…` como duplicadas.
+export const metadata: Metadata = { title: "Entrar", robots: { index: false, follow: false } };
 
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ next?: string; reason?: string }>;
-}) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; reason?: string }> }) {
   const params = await searchParams;
-  const t = await getTranslations("login");
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (user && !params.reason) redirect(safeNext(params.next));
-
+  const { data } = await supabase.auth.getClaims();
+  if (data?.claims && !params.reason) redirect(safeNext(params.next));
+  const invited = params.next?.startsWith("/i/");
 
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-[var(--color-bg)]">
-      {/* ─── Fondo dinámico (mismo lenguaje que onboarding) ─── */}
-      <div className="pitch-grid pointer-events-none absolute inset-0 opacity-30" aria-hidden />
-      <div
-        className="halftone pointer-events-none absolute inset-x-0 top-0 h-72 opacity-[0.05]"
-        aria-hidden
-      />
-      <div
-        aria-hidden
-        className="onboarding-orb pointer-events-none absolute -left-40 top-1/4 h-[420px] w-[420px] rounded-full opacity-50 blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle, color-mix(in oklch, var(--color-arena) 22%, transparent), transparent 70%)",
-        }}
-      />
-      <div
-        aria-hidden
-        className="onboarding-orb-2 pointer-events-none absolute -right-32 bottom-0 h-[360px] w-[360px] rounded-full opacity-40 blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle, color-mix(in oklch, var(--color-pitch) 28%, transparent), transparent 70%)",
-        }}
-      />
-
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-6 py-8 sm:px-10 sm:py-12 lg:px-12 lg:py-16">
-        <header className="mb-12 flex justify-center">
-          <Link href="/" aria-label={t("backToHome")} className="block transition-opacity hover:opacity-80">
-            <Wordmark priority className="h-14 sm:h-16" />
-          </Link>
-        </header>
-
-        {/* Cuerpo centrado */}
-        <main className="flex flex-1 flex-col items-center justify-center">
-          <div className="w-full max-w-md space-y-10">
-            <div className="space-y-4 text-center">
-              <div className="flex items-center justify-center gap-3">
-                <span className="h-px w-10 bg-[var(--color-arena)]" />
-                <p className="font-mono text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-[var(--color-muted-foreground)]">
-                  {t("eyebrow")}
-                </p>
-                <span className="h-px w-10 bg-[var(--color-arena)]" />
-              </div>
-              <h1 className="font-display text-5xl leading-tight tracking-tight sm:text-6xl">
-                {t("title")}
-              </h1>
-              <p className="font-editorial text-lg italic text-[var(--color-muted-foreground)]">
-                {t("subtitle")}
-              </p>
-            </div>
-
-            {params.reason === "banned" ? (
-              <div className="rounded-md border border-[var(--color-danger)]/40 bg-[var(--color-danger)]/10 p-3 text-center text-sm text-[var(--color-danger)]">
-                {t("bannedNotice")}
-              </div>
-            ) : null}
-
-            <LoginForm next={params.next} />
-
-            <p className="text-center font-editorial text-sm italic text-[var(--color-muted-foreground)]">
-              {t("tagline")}
-            </p>
-          </div>
-        </main>
-
+    <div className="grid min-h-dvh lg:grid-cols-[1fr_minmax(0,34rem)]">
+      <div className="plate relative hidden overflow-hidden lg:block" style={{ "--h": "#CE1126", "--a": "#0050B5", "--plate": "70%" } as React.CSSProperties}>
+        <div className="absolute inset-0 grid content-center gap-6 p-16">
+          <p className="max-w-[11ch] text-balance font-display text-8xl">Pronostica. Discute. Gana la jornada.</p>
+        </div>
+        <Mascot idle className="absolute -bottom-10 right-10 h-[58%]" />
       </div>
+      <main className="mx-auto flex w-full max-w-md flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)] lg:max-w-none lg:px-16">
+        <Link href="/" aria-label="Volver al inicio" className="w-fit">
+          <Wordmark priority className="h-11" />
+        </Link>
+        <div className="grid flex-1 content-center gap-8 py-10">
+          {params.reason === "banned" && (
+            <p role="alert" className="rounded-xl bg-[var(--color-danger)]/12 p-4 text-sm">
+              Tu cuenta está suspendida. Si crees que es un error, escríbenos: el correo está en el aviso legal.
+            </p>
+          )}
+          <LoginForm next={params.next} title={invited ? "Te esperan en la quiniela" : "Entra a QuiniFut"} />
+        </div>
+        <p className="text-center text-sm text-[var(--color-muted-foreground)]">
+          Gratis y sin apuestas. Al entrar aceptas los{" "}
+          <Link href="/terminos" className="underline underline-offset-4">
+            términos
+          </Link>{" "}
+          y la{" "}
+          <Link href="/privacidad" className="underline underline-offset-4">
+            privacidad
+          </Link>
+          .
+        </p>
+      </main>
     </div>
   );
 }

@@ -1,110 +1,98 @@
 import Link from "next/link";
-import { ArrowRight, Crown, KeyRound, PlusCircle, Users } from "lucide-react";
+import { ChevronRight, KeyRound, Plus } from "lucide-react";
 import { PageHeader } from "@/components/shell/page-header";
+import { Button } from "@/components/ui/button";
 import { Mascot } from "@/components/v2/mascot";
 import { requireUser } from "@/lib/auth/guards";
-import { myPools, openSeasons } from "@/lib/v2/pools";
+import { myPools } from "@/lib/v2/pools";
 import { cn } from "@/lib/utils";
-import { CreateForm, JoinForm } from "./forms";
 
 export const metadata = { title: "Mis quinielas", robots: { index: false } };
 
-function Panel({ icon, title, description, children }: { icon: React.ReactNode; title: string; description: string; children: React.ReactNode }) {
-  return (
-    <section className="relative grid min-w-0 content-start gap-4 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-6">
-      <div aria-hidden className="halftone pointer-events-none absolute inset-0 opacity-[0.04]" />
-      <div className="relative flex items-start gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full border border-[var(--color-arena)]/30 bg-[var(--color-arena)]/10 text-[var(--color-arena)]">{icon}</span>
-        <div>
-          <h2 className="font-display text-2xl tracking-tight">{title}</h2>
-          <p className="font-editorial text-sm italic text-[var(--color-muted-foreground)]">{description}</p>
+export default async function QuinielasPage() {
+  const me = await requireUser();
+  const pools = await myPools(me.id);
+
+  if (!pools.length)
+    return (
+      <div className="mx-auto grid max-w-3xl gap-8 py-4 lg:py-10">
+        <div className="flex items-end gap-5">
+          <Mascot idle className="h-40 shrink-0 sm:h-56" />
+          <div className="grid gap-2 pb-3">
+            <h1 className="text-balance font-display text-5xl sm:text-6xl">Hola, {me.nickname}</h1>
+            <p className="max-w-[34ch] text-[var(--color-muted-foreground)]">Una quiniela es tu grupo: todos pronostican los mismos partidos y el ranking se arma solo.</p>
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Door href="/quinielas/unirme" icon={<KeyRound className="size-8" />} title="Tengo un código" text="Alguien ya la creó y te pasó 6 letras o un enlace." i={0} />
+          <Door href="/quinielas/nueva" icon={<Plus className="size-8" />} title="Crear la mía" text="Le pones nombre, invitas a tu gente y listo. Gratis hasta 10 personas." i={1} main />
         </div>
       </div>
-      <div className="relative">{children}</div>
-    </section>
+    );
+
+  return (
+    <div className="grid gap-6">
+      <PageHeader
+        title="Mis quinielas"
+        actions={
+          <div className="flex gap-2">
+            <Button asChild variant="secondary">
+              <Link href="/quinielas/unirme">
+                <KeyRound /> Unirme
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/quinielas/nueva">
+                <Plus /> Crear
+              </Link>
+            </Button>
+          </div>
+        }
+      />
+      <ul className="grid gap-3 lg:grid-cols-2">
+        {pools.map((p, i) => {
+          const ranked = !!p.myRank && (p.myPoints ?? 0) > 0;
+          return (
+            <li key={p.id} className="stagger" style={{ "--i": i } as React.CSSProperties}>
+              <Link href={`/quinielas/${p.id}`} className="press flex min-h-28 items-center gap-4 rounded-2xl bg-[var(--color-surface-2)] p-4 hover:bg-[var(--color-surface-3)] sm:p-5">
+                <span className={cn("grid size-18 shrink-0 place-content-center justify-items-center rounded-xl", ranked && p.myRank === 1 ? "bg-[var(--color-brand)] text-white" : "bg-[var(--color-bg)]/60")}>
+                  <span className="font-display text-4xl tabular !leading-none">{ranked ? `${p.myRank}º` : "–"}</span>
+                  <span className={cn("text-xs tabular", !(ranked && p.myRank === 1) && "text-[var(--color-muted-foreground)]")}>{p.myPoints ?? 0} pts</span>
+                </span>
+                <span className="grid min-w-0 flex-1 gap-1">
+                  <span className="line-clamp-2 font-display text-2xl">{p.name}</span>
+                  <span className="truncate text-sm text-[var(--color-muted-foreground)]">
+                    {p.members === 1 ? "Solo tú" : `${p.members} personas`} · {p.seasonName}
+                  </span>
+                  {p.pending > 0 && <span className="text-sm font-semibold text-[var(--color-arena)]">{p.pending === 1 ? "Te falta 1 pronóstico" : `Te faltan ${p.pending} pronósticos`}</span>}
+                </span>
+                {p.brandLogoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.brandLogoUrl} alt="" className="h-10 max-w-20 object-contain" />
+                ) : (
+                  <ChevronRight className="size-5 shrink-0 text-[var(--color-muted-foreground)]" />
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
-export default async function QuinielasPage() {
-  const me = await requireUser();
-  const [pools, seasons] = await Promise.all([myPools(me.id), openSeasons()]);
-
+function Door({ href, icon, title, text, i, main = false }: { href: string; icon: React.ReactNode; title: string; text: string; i: number; main?: boolean }) {
   return (
-    <div className="grid gap-8">
-      {pools.length === 0 ? (
-        <section className="relative overflow-hidden rounded-2xl border border-[var(--color-arena)]/40 bg-[color-mix(in_oklch,var(--color-arena)_6%,var(--color-surface))] p-6">
-          <div aria-hidden className="spotlight pointer-events-none absolute inset-0" />
-          <div className="relative flex items-center gap-5">
-            <Mascot idle halo className="h-32 shrink-0 sm:h-40" />
-            <div className="grid gap-2">
-              <p className="font-mono text-[0.62rem] uppercase tracking-[0.32em] text-[var(--color-arena)]">Bienvenido, {me.nickname}</p>
-              <h1 className="font-display text-4xl leading-none tracking-tight sm:text-5xl">Arma tu quiniela</h1>
-              <p className="font-editorial text-sm italic text-[var(--color-muted-foreground)]">Crea una para tu grupo o entra con el código que te pasaron. Gratis hasta 10 participantes.</p>
-            </div>
-          </div>
-        </section>
-      ) : (
-        <>
-          <PageHeader eyebrow={`Hola, ${me.nickname}`} title="Mis quinielas" description="Elige una para pronosticar y ver cómo vas." />
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {pools.map((p, i) => (
-              <li key={p.id} className="rise-in" style={{ animationDelay: `${i * 50}ms` }}>
-                <Link
-                  href={`/quinielas/${p.id}`}
-                  className="group relative grid gap-4 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition hover:-translate-y-0.5 hover:border-[var(--color-arena)]/50 hover:shadow-[var(--shadow-elev-2)]"
-                >
-                  <div aria-hidden className="halftone pointer-events-none absolute inset-0 opacity-[0.04]" />
-                  <div className="relative flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-mono text-[0.58rem] uppercase tracking-[0.24em] text-[var(--color-muted-foreground)]">
-                        {p.competitionName} · {p.seasonName}
-                      </p>
-                      <p className="truncate font-display text-2xl tracking-tight">{p.name}</p>
-                      <p className="flex items-center gap-1.5 text-xs text-[var(--color-muted-foreground)]">
-                        <Users className="size-3.5" /> {p.members} · {p.mode === "marcador" ? "Marcador" : "Solo ganador"}
-                        {p.role === "owner" && (
-                          <>
-                            {" · "}
-                            <Crown className="size-3.5 text-[var(--color-arena)]" /> Tuya
-                          </>
-                        )}
-                      </p>
-                    </div>
-                    {p.brandLogoUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.brandLogoUrl} alt="" className="h-10 max-w-24 object-contain" />
-                    )}
-                  </div>
-                  <div className="relative flex items-end justify-between gap-3 border-t border-dashed border-[var(--color-border)] pt-3">
-                    <div className="flex items-baseline gap-3">
-                      <span className={cn("font-display text-4xl tabular", p.myRank === 1 && (p.myPoints ?? 0) > 0 ? "text-[var(--color-arena)] glow-arena" : "")}>
-                        {p.myRank && (p.myPoints ?? 0) > 0 ? `#${p.myRank}` : "–"}
-                      </span>
-                      <span className="font-mono text-xs text-[var(--color-muted-foreground)]">{p.myPoints ?? 0} pts</span>
-                    </div>
-                    {p.pending > 0 ? (
-                      <span className="rounded-full bg-[var(--color-arena)] px-2.5 py-1 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-white shadow-[var(--shadow-arena)]">
-                        {p.pending} por pronosticar
-                      </span>
-                    ) : (
-                      <ArrowRight className="size-5 text-[var(--color-muted-foreground)] transition group-hover:translate-x-1 group-hover:text-[var(--color-arena)]" />
-                    )}
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
-        <Panel icon={<KeyRound className="size-5" />} title="Unirme" description="Con el código de 6 letras o el enlace que te enviaron.">
-          <JoinForm />
-        </Panel>
-        <Panel icon={<PlusCircle className="size-5" />} title="Crear una quiniela" description="Gratis hasta 10 participantes. Se compite por puntos, sin dinero ni premios.">
-          <CreateForm seasons={seasons} />
-        </Panel>
-      </div>
-    </div>
+    <Link
+      href={href}
+      style={{ "--i": i } as React.CSSProperties}
+      className={cn("stagger press grid content-between gap-8 rounded-3xl p-6 sm:min-h-64", main ? "bg-[var(--color-brand)] text-white" : "bg-[var(--color-surface-2)] hover:bg-[var(--color-surface-3)]")}
+    >
+      {icon}
+      <span className="grid gap-1.5">
+        <span className="font-display text-4xl">{title}</span>
+        <span className={cn(main ? "text-white/90" : "text-[var(--color-muted-foreground)]")}>{text}</span>
+      </span>
+    </Link>
   );
 }

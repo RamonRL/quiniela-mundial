@@ -1,7 +1,7 @@
 import { LogOut } from "lucide-react";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
-import { TutorialReplay } from "@/components/v2/tutorial-host";
+import { TutorialReplay } from "@/components/v2/tutorial";
 import { requireUser } from "@/lib/auth/guards";
 import { myPools } from "@/lib/v2/pools";
 import { DeleteAccount } from "./delete-account";
@@ -44,7 +44,6 @@ export default async function CuentaPage() {
   return (
     <div className="grid gap-6">
       <PageHeader
-        eyebrow={me.email}
         title="Mi cuenta"
         description="Cómo te ven en los rankings y cómo ves la app."
       />
@@ -68,7 +67,7 @@ export default async function CuentaPage() {
       </div>
       <Block title="Sesión">
         <div className="flex flex-wrap gap-2">
-          {pools[0] && <TutorialReplay poolId={pools[0].id} />}
+          {pools[0] && <TutorialReplay />}
           <form action="/logout" method="post">
             <Button type="submit" variant="outline">
               <LogOut className="size-4" /> Cerrar sesión

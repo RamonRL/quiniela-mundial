@@ -142,6 +142,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 // Prerenderiza los cuatro locales como rutas estáticas.
@@ -186,7 +187,7 @@ export default async function RootLayout({
           <ThemeProvider>
             <NavigationProgress />
             {children}
-            <Toaster richColors position="top-center" />
+            <Toaster />
           </ThemeProvider>
           <OrganizationLD />
           <WebApplicationLD />

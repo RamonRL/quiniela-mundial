@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { cn, initials } from "@/lib/utils";
 import { removeAvatarAction, saveTimezoneAction, uploadAvatarAction } from "./actions";
 
-export function AvatarPicker({ url, name }: { url: string | null; name: string }) {
+export function AvatarPicker({ url, name, compact = false }: { url: string | null; name: string; compact?: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState<string | null>(null);
@@ -28,16 +28,16 @@ export function AvatarPicker({ url, name }: { url: string | null; name: string }
 
   return (
     <div className="flex items-center gap-5">
-      <button type="button" onClick={() => input.current?.click()} className="group relative rounded-full" aria-label="Cambiar foto">
-        <Avatar className="size-24 border-2 border-[var(--color-border-strong)] ring-4 ring-[var(--color-arena)]/20 transition group-hover:ring-[var(--color-arena)]/50">
+      <button type="button" onClick={() => input.current?.click()} className="press group relative shrink-0 rounded-full" aria-label={current ? "Cambiar foto" : "Añadir foto"}>
+        <Avatar className={compact ? "size-16" : "size-24"}>
           {current ? <AvatarImage src={current} alt="" /> : null}
           <AvatarFallback className="font-display text-3xl">{initials(name)}</AvatarFallback>
         </Avatar>
-        <span className="absolute -bottom-1 -right-1 grid size-9 place-items-center rounded-full border-2 border-[var(--color-surface)] bg-[var(--color-arena)] text-white shadow-[var(--shadow-arena)]">
+        <span className="absolute -bottom-1 -right-1 grid size-8 place-items-center rounded-full border-2 border-[var(--color-bg)] bg-[var(--color-brand)] text-white">
           <Camera className="size-4" />
         </span>
       </button>
-      <div className="grid gap-2">
+      {!compact && <div className="grid gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()} disabled={pending}>
           {current ? "Cambiar foto" : "Subir foto"}
         </Button>
@@ -58,7 +58,7 @@ export function AvatarPicker({ url, name }: { url: string | null; name: string }
             <Trash2 className="size-4" /> Quitar
           </Button>
         )}
-      </div>
+      </div>}
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onFile} />
       <AvatarCropDialog
         open={!!source}

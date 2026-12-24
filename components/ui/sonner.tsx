@@ -4,22 +4,21 @@ import { useTheme } from "next-themes";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 export function Toaster(props: ToasterProps) {
-  const { theme = "system" } = useTheme();
+  const { resolvedTheme } = useTheme();
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
-      className="toaster group"
-      toastOptions={{
-        classNames: {
-          toast:
-            "group toast bg-[var(--color-surface)] text-[var(--color-foreground)] border-[var(--color-border)] shadow-lg",
-          description: "text-[var(--color-muted-foreground)]",
-          actionButton:
-            "bg-[var(--color-primary)] text-[var(--color-primary-foreground)]",
-          cancelButton:
-            "bg-[var(--color-muted)] text-[var(--color-muted-foreground)]",
-        },
-      }}
+      theme={resolvedTheme === "light" ? "light" : "dark"}
+      position="top-center"
+      offset="calc(env(safe-area-inset-top) + 0.75rem)"
+      style={
+        {
+          "--normal-bg": "var(--color-surface-3)",
+          "--normal-border": "var(--color-border-strong)",
+          "--normal-text": "var(--color-foreground)",
+          "--border-radius": "0.875rem",
+          fontFamily: "var(--font-sans)",
+        } as React.CSSProperties
+      }
       {...props}
     />
   );

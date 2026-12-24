@@ -33,10 +33,7 @@ export function ShareRound({ poolId, round, className }: { poolId: number; round
       type="button"
       onClick={share}
       disabled={busy}
-      className={cn(
-        "flex shrink-0 items-center gap-2 rounded-full border border-[var(--color-arena)]/50 bg-[color-mix(in_oklch,var(--color-arena)_8%,transparent)] px-3 py-2 font-mono text-[0.6rem] uppercase tracking-[0.2em] transition hover:border-[var(--color-arena)] disabled:opacity-60",
-        className,
-      )}
+      className={cn("press flex h-11 shrink-0 items-center gap-2 rounded-xl border border-[var(--color-border-strong)] px-4 text-sm font-semibold hover:bg-[var(--color-surface-2)] disabled:opacity-60", className)}
     >
       <Share2 className="size-4 text-[var(--color-arena)]" /> {busy ? "Generando…" : "Compartir mi jornada"}
     </button>

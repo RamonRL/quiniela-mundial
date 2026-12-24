@@ -1,165 +1,166 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
-import { ArrowLeft, Info, KeyRound, Mail } from "lucide-react";
+import { startTransition, useActionState, useEffect, useState } from "react";
+import { useFormStatus } from "react-dom";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { GoogleIcon } from "@/components/icons/google";
+import { CodeInput } from "@/components/v2/code-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { GoogleIcon } from "@/components/icons/google";
-import {
-  type OtpSendState,
-  type OtpVerifyState,
-  sendEmailOtp,
-  signInWithGoogle,
-  verifyEmailOtp,
-} from "./actions";
+import { sendEmailOtp, signInWithGoogle, verifyEmailOtp } from "./actions";
 import { isGmailAddress } from "./gmail";
 
-const SEND_INITIAL: OtpSendState = { ok: false };
-const VERIFY_INITIAL: OtpVerifyState = { ok: false };
+const RESEND_S = 45;
 
-export function LoginForm({ next }: { next?: string }) {
-  const t = useTranslations("login");
-  const [step, setStep] = useState<"email" | "code">("email");
-  const [email, setEmail] = useState("");
-  // Capturamos el valor del input en vivo para detectar Gmail mientras se
-  // teclea y mostrar el aviso "usa el botón de Google" sin esperar a submit.
-  const [emailDraft, setEmailDraft] = useState("");
-  const draftIsGmail = isGmailAddress(emailDraft);
+export function LoginForm({ next, title }: { next?: string; title: string }) {
+  const [draft, setDraft] = useState("");
+  const [email, setEmail] = useState<string | null>(null);
+  const [sendState, send, sending] = useActionState(sendEmailOtp, { ok: false });
+  const gmail = isGmailAddress(draft);
 
-  const [sendState, sendAction, sending] = useActionState(sendEmailOtp, SEND_INITIAL);
-  const [verifyState, verifyAction, verifying] = useActionState(
-    verifyEmailOtp,
-    VERIFY_INITIAL,
-  );
-
-  // Cuando el OTP se envía con éxito, guardamos el email validado por el server
-  // y pasamos al paso de verificación. El server action devuelve el email ya
-  // normalizado (lower-case, trim), así lo pre-cargamos en el form de verify.
   useEffect(() => {
-    if (sendState.ok && sendState.email) {
-      setEmail(sendState.email);
-      setStep("code");
-    }
+    if (sendState.ok && sendState.email) setEmail(sendState.email);
   }, [sendState]);
 
-  return (
-    <div className="space-y-6">
-      {/* Google */}
-      <form action={signInWithGoogle}>
-        {next ? <input type="hidden" name="next" value={next} /> : null}
-        <Button type="submit" variant="outline" size="lg" className="w-full">
-          <GoogleIcon className="size-5" />
-          {t("continueWithGoogle")}
-        </Button>
-      </form>
+  if (email)
+    return (
+      <CodeStep
+        key={email}
+        email={email}
+        next={next}
+        resend={() => {
+          const fd = new FormData();
+          fd.set("email", email);
+          startTransition(() => send(fd));
+        }}
+        resendError={sendState.error}
+        onBack={() => setEmail(null)}
+      />
+    );
 
-      {/* Separador */}
-      <div className="flex items-center gap-3">
-        <span className="h-px flex-1 bg-[var(--color-border)]" />
-        <span className="font-mono text-[0.55rem] uppercase tracking-[0.32em] text-[var(--color-muted-foreground)]">
-          {t("orWithEmail")}
-        </span>
+  return (
+    <div className="grid gap-6">
+      <div className="grid gap-2">
+        <h1 className="text-balance font-display text-6xl">{title}</h1>
+        <p className="text-[var(--color-muted-foreground)]">Sin contraseñas. Si es tu primera vez, la cuenta se crea sola.</p>
+      </div>
+      <form action={signInWithGoogle}>
+        {next && <input type="hidden" name="next" value={next} />}
+        <GoogleButton highlight={gmail} />
+      </form>
+      <div className="flex items-center gap-4 text-sm text-[var(--color-muted-foreground)]">
+        <span className="h-px flex-1 bg-[var(--color-border)]" />o con tu correo
         <span className="h-px flex-1 bg-[var(--color-border)]" />
       </div>
-
-      {/* Email · paso 1 */}
-      {step === "email" ? (
-        <form action={sendAction} className="space-y-3">
-          {next ? <input type="hidden" name="next" value={next} /> : null}
-          <div className="space-y-1.5">
-            <Label htmlFor="login-email" className="text-xs">
-              {t("emailLabel")}
-            </Label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--color-muted-foreground)]" />
-              <Input
-                id="login-email"
-                name="email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                required
-                value={emailDraft}
-                onChange={(e) => setEmailDraft(e.target.value)}
-                placeholder={t("emailPlaceholder")}
-                disabled={sending}
-                className="pl-9"
-              />
-            </div>
-          </div>
-          {draftIsGmail ? (
-            <div className="flex items-start gap-2 rounded-md border border-[var(--color-arena)]/40 bg-[color-mix(in_oklch,var(--color-arena)_6%,transparent)] px-3 py-2 text-xs leading-relaxed text-[var(--color-foreground)]">
-              <Info className="size-3.5 shrink-0 text-[var(--color-arena)]" />
-              <span>{t("gmailUseGoogle")}</span>
-            </div>
-          ) : null}
-          <Button
-            type="submit"
-            variant="default"
-            size="lg"
-            className="w-full"
-            disabled={sending || draftIsGmail}
-          >
-            {sending ? t("sendingCode") : t("sendMeCode")}
-          </Button>
-          {sendState.error && !draftIsGmail ? (
-            <p className="text-center text-xs text-[var(--color-danger)]">{sendState.error}</p>
-          ) : null}
-          <p className="text-center text-[0.65rem] text-[var(--color-muted-foreground)]">
-            {t("codeHint")}
-          </p>
-        </form>
-      ) : (
-        /* Email · paso 2 (verificación) */
-        <form action={verifyAction} className="space-y-3">
-          <input type="hidden" name="email" value={email} />
-          {next ? <input type="hidden" name="next" value={next} /> : null}
-          <p className="text-center text-xs text-[var(--color-muted-foreground)]">
-            {t.rich("codeSentTo", {
-              email: () => (
-                <span className="font-mono text-[var(--color-foreground)]">{email}</span>
-              ),
-            })}
-          </p>
-          <div className="space-y-1.5">
-            <Label htmlFor="login-otp" className="text-xs">
-              {t("otpLabel")}
-            </Label>
-            <div className="relative">
-              <KeyRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--color-muted-foreground)]" />
-              <Input
-                id="login-otp"
-                name="token"
-                inputMode="numeric"
-                pattern="\d{6,8}"
-                maxLength={8}
-                autoComplete="one-time-code"
-                required
-                autoFocus
-                placeholder="123456"
-                disabled={verifying}
-                className="pl-9 tracking-[0.4em] font-mono text-lg"
-              />
-            </div>
-          </div>
-          <Button type="submit" variant="default" size="lg" className="w-full" disabled={verifying}>
-            {verifying ? t("verifying") : t("enter")}
-          </Button>
-          {verifyState.error ? (
-            <p className="text-center text-xs text-[var(--color-danger)]">{verifyState.error}</p>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setStep("email")}
-            disabled={verifying}
-            className="mx-auto flex items-center gap-1 text-[0.65rem] uppercase tracking-[0.18em] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
-          >
-            <ArrowLeft className="size-3" /> {t("changeEmail")}
-          </button>
-        </form>
-      )}
+      <form action={send} className="grid gap-3">
+        <Input
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          enterKeyHint="send"
+          required
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          aria-label="Correo electrónico"
+          placeholder="tu@empresa.com"
+          className="h-13 px-4"
+        />
+        <Button type="submit" variant="secondary" size="lg" disabled={sending || gmail}>
+          {sending && <Loader2 className="animate-spin" />} Enviarme un código
+        </Button>
+        <p role="status" className="min-h-5 text-sm">
+          {gmail ? "Con Gmail entras más rápido: usa el botón de Google." : <span className="text-[var(--color-danger)]">{sendState.error}</span>}
+        </p>
+      </form>
     </div>
+  );
+}
+
+function GoogleButton({ highlight }: { highlight: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" size="lg" disabled={pending} className={`w-full bg-white text-[#1f1f1f] shadow-[inset_0_0_0_1px_#747775] hover:bg-[#f2f2f2] ${highlight ? "ring-2 ring-[var(--color-arena)] ring-offset-2 ring-offset-[var(--color-bg)]" : ""}`}>
+      {pending ? <Loader2 className="animate-spin" /> : <GoogleIcon className="!size-5" />} Continuar con Google
+    </Button>
+  );
+}
+
+function CodeStep({ email, next, resend, resendError, onBack }: { email: string; next?: string; resend: () => void; resendError?: string; onBack: () => void }) {
+  const [code, setCode] = useState("");
+  const [state, verify, verifying] = useActionState(verifyEmailOtp, { ok: false });
+  const [failed, setFailed] = useState(false);
+  const [wait, setWait] = useState(RESEND_S);
+
+  useEffect(() => {
+    if (state.error) setFailed(true);
+  }, [state]);
+  useEffect(() => {
+    const t = setInterval(() => setWait((w) => Math.max(0, w - 1)), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const submit = (token: string) => {
+    const fd = new FormData();
+    fd.set("email", email);
+    fd.set("token", token);
+    if (next) fd.set("next", next);
+    startTransition(() => verify(fd));
+  };
+
+  return (
+    <form
+      className="step-next grid gap-7"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (code.length >= 6) submit(code);
+      }}
+    >
+      <div className="grid gap-2">
+        <h1 className="text-balance font-display text-6xl">Revisa tu correo</h1>
+        <p className="text-[var(--color-muted-foreground)]">
+          Mandamos un código a <b className="break-all text-[var(--color-foreground)]">{email}</b>. Si no aparece, mira en spam.
+        </p>
+      </div>
+      <CodeInput
+        numeric
+        max={8}
+        label="Código de acceso"
+        value={code}
+        invalid={failed}
+        disabled={verifying}
+        onChange={(v) => {
+          setFailed(false);
+          setCode(v);
+          // Al completar las 6 cifras entra solo.
+          if (code.length < 6 && v.length >= 6) submit(v);
+        }}
+      />
+      <p role="status" className="-mt-2 min-h-5 text-center text-sm text-[var(--color-danger)]">
+        {failed ? state.error : resendError}
+      </p>
+      <Button type="submit" size="lg" disabled={code.length < 6 || verifying}>
+        {verifying && <Loader2 className="animate-spin" />} Entrar
+      </Button>
+      <div className="flex items-center justify-between text-sm">
+        <button type="button" onClick={onBack} className="press flex h-11 items-center gap-1.5 text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]">
+          <ArrowLeft className="size-4" /> Cambiar correo
+        </button>
+        <button
+          type="button"
+          disabled={wait > 0}
+          onClick={() => {
+            setWait(RESEND_S);
+            setCode("");
+            setFailed(false);
+            resend();
+          }}
+          className="press h-11 font-semibold tabular disabled:font-normal disabled:text-[var(--color-muted-foreground)]"
+        >
+          {wait > 0 ? `Reenviar en ${wait} s` : "Reenviar código"}
+        </button>
+      </div>
+    </form>
   );
 }

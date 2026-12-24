@@ -33,7 +33,6 @@ export default async function PlanPage({ params }: { params: Promise<{ poolId: s
   return (
     <div className="grid gap-6">
       <PageHeader
-        eyebrow={pool.name}
         title="Ampliar"
         description={`Plan actual: ${current} · hasta ${memberLimit ?? "∞"} participantes. Pago único por torneo, sin suscripción.`}
       />

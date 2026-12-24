@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   ChevronDown,
@@ -55,6 +55,28 @@ type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean;
 
 const COLLAPSE_COOKIE = "qf_sidebar";
 
+/** Pantallas a pantalla completa, sin barra ni cabecera: un solo asunto a la vez. */
+const FOCUS_ROUTE = /\/quinielas\/(nueva|unirme)$|\/paso-a-paso$|\/i\/[^/]+$/;
+
+/** Lo emite el autoguardado al estrenar pronóstico: baja el contador sin pedir nada al servidor. */
+export const PICKED_EVENT = "qf:picked";
+export type PickedDetail = { poolId: number; matchId: number };
+
+/** Pendientes de cada quiniela descontando lo pronosticado desde que se cargó el layout. */
+function usePending(pools: ShellPool[]) {
+  const [picked, setPicked] = useState<Record<number, number[]>>({});
+  useEffect(() => setPicked({}), [pools]);
+  useEffect(() => {
+    const on = (e: Event) => {
+      const { poolId, matchId } = (e as CustomEvent<PickedDetail>).detail;
+      setPicked((p) => (p[poolId]?.includes(matchId) ? p : { ...p, [poolId]: [...(p[poolId] ?? []), matchId] }));
+    };
+    window.addEventListener(PICKED_EVENT, on);
+    return () => window.removeEventListener(PICKED_EVENT, on);
+  }, []);
+  return useMemo(() => pools.map((p) => ({ ...p, pending: Math.max(0, p.pending - (picked[p.id]?.length ?? 0)) })), [pools, picked]);
+}
+
 /** Logo horizontal de QuiniFut (variante clara/oscura por CSS). Altura por `className`. */
 export function Wordmark({ className, priority }: { className?: string; priority?: boolean }) {
   return <BrandWordmark priority={priority} className={cn("w-auto", className)} />;
@@ -77,6 +99,9 @@ function BrandSlot({ pool, className }: { pool: ShellPool | null; className: str
 
 function useNav(pools: ShellPool[], user: ShellUser) {
   const path = usePathname();
+  // Destino tocado: la pestaña se marca al instante, sin esperar a que llegue la pantalla.
+  const [tapped, setTapped] = useState<string | null>(null);
+  useEffect(() => setTapped(null), [path]);
   const id = Number(path.match(/\/quinielas\/(\d+)/)?.[1]);
   const pool = pools.find((p) => p.id === id) ?? pools[0] ?? null;
   const base = pool ? `/quinielas/${pool.id}` : null;
@@ -102,32 +127,30 @@ function useNav(pools: ShellPool[], user: ShellUser) {
   // Activo = el href más largo que encaja (Inicio no gana a sus subpáginas).
   const all = [...poolItems, ...general, ...account];
   const active =
+    tapped ??
     all
       .filter((i) => (i.exact ? path.endsWith(i.href) : path.includes(i.href)))
       .sort((a, b) => b.href.length - a.href.length)[0]?.href ?? null;
-  return { pool, poolItems, general, account, active };
+  return { pool, poolItems, general, account, active, onTap: (e: React.MouseEvent, href: string) => !(e.metaKey || e.ctrlKey || e.shiftKey) && href !== path && setTapped(href) };
 }
 
 function Badge({ n, className }: { n: number; className?: string }) {
   if (!n) return null;
   return (
-    <span className={cn("grid min-w-[1.15rem] place-items-center rounded-full bg-[var(--color-arena)] px-1 font-mono text-[0.58rem] font-semibold tabular text-white shadow-[var(--shadow-arena)]", className)}>
+    <span className={cn("grid min-w-[1.15rem] place-items-center rounded-full bg-[var(--color-brand)] px-1 py-px text-[0.68rem] font-bold leading-4 tabular text-white", className)}>
       {n > 99 ? "99+" : n}
     </span>
   );
 }
 
-function SideGroup({ title, items, active, collapsed }: { title: string; items: NavItem[]; active: string | null; collapsed: boolean }) {
+function SideGroup({ title, items, active, collapsed, onTap }: { title: string; items: NavItem[]; active: string | null; collapsed: boolean; onTap: ReturnType<typeof useNav>["onTap"] }) {
   if (!items.length) return null;
   return (
     <div className="space-y-1">
       {collapsed ? (
         <span aria-hidden className="mx-auto mb-1 block h-px w-6 bg-[var(--color-border)]" />
       ) : (
-        <div className="flex items-center gap-2 px-2 pb-2">
-          <span className="h-px w-3 bg-[var(--color-arena)]" />
-          <p className="truncate font-mono text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-[var(--color-muted-foreground)]">{title}</p>
-        </div>
+        <p className="truncate px-3 pb-1.5 text-xs font-semibold text-[var(--color-muted-foreground)]">{title}</p>
       )}
       {items.map((item) => {
         const on = item.href === active;
@@ -135,19 +158,19 @@ function SideGroup({ title, items, active, collapsed }: { title: string; items: 
           <Link
             key={item.href}
             href={item.href}
+            onClick={(e) => onTap(e, item.href)}
             data-tutorial-id={item.label === "Pronosticar" ? "nav-pronosticar" : undefined}
             title={collapsed ? item.label : undefined}
             aria-label={collapsed ? item.label : undefined}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "relative flex items-center transition",
-              collapsed ? "mx-auto size-11 justify-center rounded-md" : "gap-3 rounded-md px-3 py-2.5 text-[0.95rem]",
+              "press relative flex items-center",
+              collapsed ? "mx-auto size-11 justify-center rounded-xl" : "gap-3 rounded-xl px-3 py-2.5 text-[0.95rem]",
               on
-                ? cn("font-semibold text-[var(--color-foreground)]", collapsed ? "bg-[color-mix(in_oklch,var(--color-arena)_12%,transparent)] ring-1 ring-[var(--color-arena)]/40" : "bg-[color-mix(in_oklch,var(--color-arena)_8%,transparent)]")
+                ? "bg-[var(--color-surface-3)] font-semibold text-[var(--color-foreground)]"
                 : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-foreground)]",
             )}
           >
-            {on && !collapsed && <span aria-hidden className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r bg-[var(--color-arena)]" />}
             <item.icon className={cn("size-5", on && "text-[var(--color-arena)]")} />
             {!collapsed && <span>{item.label}</span>}
             {item.badge ? <Badge n={item.badge} className={collapsed ? "absolute right-0.5 top-0.5" : "ml-auto"} /> : null}
@@ -187,9 +210,9 @@ function Sidebar({ nav, defaultCollapsed }: { nav: ReturnType<typeof useNav>; de
           </button>
         </div>
         <nav className={cn("flex-1 overflow-y-auto", collapsed ? "sidebar-scroll-hidden space-y-2 px-2 py-4" : "sidebar-scroll-hover space-y-7 px-3 py-5")}>
-          <SideGroup title={nav.pool?.name ?? "Quiniela"} items={nav.poolItems} active={nav.active} collapsed={collapsed} />
-          <SideGroup title={nav.pool?.competitionName ?? "Liga MX"} items={nav.general} active={nav.active} collapsed={collapsed} />
-          <SideGroup title="Cuenta" items={nav.account} active={nav.active} collapsed={collapsed} />
+          <SideGroup title={nav.pool?.name ?? "Quiniela"} items={nav.poolItems} active={nav.active} collapsed={collapsed} onTap={nav.onTap} />
+          <SideGroup title={nav.pool?.competitionName ?? "Liga MX"} items={nav.general} active={nav.active} collapsed={collapsed} onTap={nav.onTap} />
+          <SideGroup title="Cuenta" items={nav.account} active={nav.active} collapsed={collapsed} onTap={nav.onTap} />
         </nav>
         {!collapsed && <p className="border-t border-[var(--color-border)] px-5 py-4 text-[0.68rem] leading-snug text-[var(--color-muted-foreground)]">{BRAND.disclaimer}</p>}
       </div>
@@ -201,8 +224,7 @@ function PoolSwitcher({ pools, pool }: { pools: ShellPool[]; pool: ShellPool | n
   if (!pool) return null;
   return (
     <DropdownMenu modal={false}>
-      <DropdownMenuTrigger data-tutorial-id="league-switcher" className="group flex min-w-0 max-w-[60vw] items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm outline-none transition hover:border-[var(--color-arena)]/40 focus-visible:ring-2 focus-visible:ring-[var(--color-arena)] sm:max-w-xs">
-        <span className="size-2 shrink-0 rounded-full bg-[var(--color-arena)] shadow-[var(--shadow-arena)]" />
+      <DropdownMenuTrigger data-tutorial-id="league-switcher" className="press group flex h-10 min-w-0 max-w-[60vw] items-center gap-1.5 rounded-xl px-3 text-base outline-none hover:bg-[var(--color-surface-2)] focus-visible:ring-2 focus-visible:ring-[var(--color-arena)] sm:max-w-xs">
         <span className="truncate font-semibold">{pool.name}</span>
         <ChevronDown className="size-4 shrink-0 text-[var(--color-muted-foreground)] transition group-data-[state=open]:rotate-180" />
       </DropdownMenuTrigger>
@@ -222,8 +244,8 @@ function PoolSwitcher({ pools, pool }: { pools: ShellPool[]; pool: ShellPool | n
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/quinielas">
-            <LayoutGrid className="size-4" /> Crear o unirme a otra
+          <Link href="/quinielas/nueva">
+            <LayoutGrid className="size-4" /> Crear una quiniela
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -278,17 +300,25 @@ function BottomNav({ nav }: { nav: ReturnType<typeof useNav> }) {
   useEffect(() => setMore(false), [path]);
   const primary = nav.poolItems.length ? nav.poolItems.slice(0, 4) : nav.general.slice(0, 1);
   const rest = [...nav.poolItems.slice(4), ...(nav.poolItems.length ? nav.general : nav.general.slice(1)), ...nav.account];
-  const cell = "relative flex flex-1 flex-col items-center gap-1 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em]";
+  const cell = "press relative flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[0.72rem] font-medium";
+  const at = primary.findIndex((i) => i.href === nav.active);
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[var(--color-border)] bg-[color-mix(in_oklch,var(--color-surface)_92%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+    <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[var(--color-border)] bg-[var(--color-surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+      {/* La marca viaja de pestaña en pestaña (cada celda mide 1/n). */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute left-0 top-1.5 grid justify-items-center transition-[transform,opacity] duration-300 ease-snap"
+        style={{ width: `${100 / (primary.length + 1)}%`, transform: `translateX(${Math.max(at, 0) * 100}%)`, opacity: at < 0 ? 0 : 1 }}
+      >
+        <span className="h-8 w-14 rounded-full bg-[color-mix(in_oklch,var(--color-arena)_18%,transparent)]" />
+      </span>
       {primary.map((item) => {
         const on = item.href === nav.active;
         return (
-          <Link key={item.href} href={item.href} data-tutorial-id={item.label === "Pronosticar" ? "nav-pronosticar-mobile" : undefined} aria-current={on ? "page" : undefined} className={cn(cell, on ? "text-[var(--color-arena)]" : "text-[var(--color-muted-foreground)]")}>
-            {on && <span aria-hidden className="absolute top-0 h-0.5 w-12 rounded-b bg-[var(--color-arena)]" />}
+          <Link key={item.href} href={item.href} onClick={(e) => nav.onTap(e, item.href)} data-tutorial-id={item.label === "Pronosticar" ? "nav-pronosticar-mobile" : undefined} aria-current={on ? "page" : undefined} className={cn(cell, on ? "text-[var(--color-foreground)]" : "text-[var(--color-muted-foreground)]")}>
             <span className="relative">
-              <item.icon className="size-5" />
-              {item.badge ? <Badge n={item.badge} className="absolute -right-2.5 -top-1.5" /> : null}
+              <item.icon className={cn("size-[1.35rem] transition-colors", on && "text-[var(--color-arena)]")} />
+              {item.badge ? <Badge n={item.badge} className="absolute -right-3 -top-1.5" /> : null}
             </span>
             {item.label}
           </Link>
@@ -296,30 +326,27 @@ function BottomNav({ nav }: { nav: ReturnType<typeof useNav> }) {
       })}
       <Sheet open={more} onOpenChange={setMore}>
         <SheetTrigger className={cn(cell, "text-[var(--color-muted-foreground)]")}>
-          <LayoutGrid className="size-5" />
+          <LayoutGrid className="size-[1.35rem]" />
           Más
         </SheetTrigger>
-        <SheetContent side="bottom" className="rounded-t-xl pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+        <SheetContent side="bottom" >
           <SheetHeader>
-            <SheetTitle>Navegación</SheetTitle>
-            <SheetDescription>{nav.pool?.name ?? BRAND.name}</SheetDescription>
+            <SheetTitle>Más</SheetTitle>
+            <SheetDescription className="sr-only">Otras secciones de {BRAND.name}</SheetDescription>
           </SheetHeader>
-          <div className="grid grid-cols-2 gap-2 px-4">
+          <div className="mt-3 grid">
             {rest.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg border px-3 py-3 text-sm transition",
-                  item.href === nav.active ? "border-[var(--color-arena)]/50 bg-[color-mix(in_oklch,var(--color-arena)_8%,transparent)] font-semibold" : "border-[var(--color-border)] hover:bg-[var(--color-surface-2)]",
-                )}
+                className={cn("press flex h-14 items-center gap-4 rounded-xl px-3 text-base", item.href === nav.active ? "bg-[var(--color-surface-3)] font-semibold" : "hover:bg-[var(--color-surface-2)]")}
               >
-                <item.icon className="size-5 text-[var(--color-arena)]" />
+                <item.icon className="size-5 text-[var(--color-muted-foreground)]" />
                 {item.label}
               </Link>
             ))}
             <form action="/logout" method="post" className="contents">
-              <button type="submit" className="flex items-center gap-3 rounded-lg border border-[var(--color-border)] px-3 py-3 text-sm text-[var(--color-danger)]">
+              <button type="submit" className="press flex h-14 items-center gap-4 rounded-xl px-3 text-base text-[var(--color-danger)]">
                 <LogOut className="size-5" /> Cerrar sesión
               </button>
             </form>
@@ -331,7 +358,7 @@ function BottomNav({ nav }: { nav: ReturnType<typeof useNav> }) {
 }
 
 export function V2Shell({
-  pools,
+  pools: loaded,
   user,
   defaultCollapsed = false,
   children,
@@ -341,25 +368,30 @@ export function V2Shell({
   defaultCollapsed?: boolean;
   children: React.ReactNode;
 }) {
+  const pools = usePending(loaded);
   const nav = useNav(pools, user);
+  const path = usePathname();
+  if (FOCUS_ROUTE.test(path)) return <main className="min-h-dvh bg-[var(--color-bg)] text-[var(--color-foreground)]">{children}</main>;
   return (
     <div className="flex min-h-dvh bg-[var(--color-bg)] text-[var(--color-foreground)]">
       <Sidebar nav={nav} defaultCollapsed={defaultCollapsed} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-[var(--color-border)] bg-[color-mix(in_oklch,var(--color-bg)_88%,transparent)] px-4 backdrop-blur-md lg:h-16 lg:px-8">
+        <header className="app-header sticky top-0 z-20 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-1 border-b border-[var(--color-border)] bg-[var(--color-bg)]/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:h-16 lg:px-8">
           <Link href="/quinielas" className="shrink-0 lg:hidden" aria-label={BRAND.name}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/icon.png" alt="" className="size-8 rounded-md object-contain" />
           </Link>
           <PoolSwitcher pools={pools} pool={nav.pool} />
           <div className="ml-auto flex items-center gap-2">
-            <ThemeToggle />
+            <span className="hidden lg:block"><ThemeToggle /></span>
             <UserMenu user={user} />
           </div>
         </header>
         {nav.pool?.announcement && <LeagueAnnouncementBar leagueId={nav.pool.id} leagueName={nav.pool.name} message={nav.pool.announcement} />}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-6 lg:px-8 lg:pb-12 lg:pt-8">{children}</main>
-        <footer className="px-4 pb-24 text-center text-xs text-[var(--color-muted-foreground)] lg:hidden">{BRAND.disclaimer}</footer>
+        <main key={path} className="page-in mx-auto w-full max-w-5xl flex-1 px-4 pb-10 pt-5 lg:px-8 lg:pb-12 lg:pt-8">
+          {children}
+        </main>
+        <footer className="px-4 pb-[calc(env(safe-area-inset-bottom)+5.5rem)] text-center text-xs text-[var(--color-muted-foreground)] lg:hidden">{BRAND.disclaimer}</footer>
       </div>
       <BottomNav nav={nav} />
     </div>

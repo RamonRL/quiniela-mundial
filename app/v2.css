@@ -1,0 +1,185 @@
+/*
+ * QuiniFut: sistema de interacción y piezas propias.
+ * Un protagonista por pantalla; el color lo ponen los clubes, no la decoración.
+ * Solo se animan transform/opacity (y clip-path); todo respeta reduced-motion.
+ */
+
+@theme inline {
+  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-glide: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: linear(0, 0.33 8%, 0.79 18%, 1.03 28%, 1.07 36%, 1.02 52%, 0.995 70%, 1);
+  /* Relleno de marca: más oscuro que --color-arena para que el texto blanco cumpla AA. */
+  --color-brand: oklch(0.565 0.215 27);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  a,
+  button,
+  summary,
+  label,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+  button,
+  [role="button"],
+  nav a {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* iOS hace zoom al enfocar campos por debajo de 16px. */
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
+  input,
+  textarea {
+    caret-color: var(--color-arena);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-arena);
+    outline-offset: 2px;
+  }
+  @supports (animation-timeline: scroll()) {
+    .app-header {
+      animation: header-edge linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 48px;
+    }
+  }
+}
+
+@keyframes header-edge {
+  from { border-color: transparent; }
+  to { border-color: var(--color-border); }
+}
+
+@layer utilities {
+  /* Big Shoulders con interlineado corto: al recortar (overflow) se comía tildes y eñes. */
+  .font-display:is(.truncate, .line-clamp-1, .line-clamp-2) {
+    padding-top: 0.16em;
+    margin-top: -0.16em;
+    line-height: 1.06;
+  }
+
+  /* Respuesta al dedo en cualquier pieza pulsable. */
+  .press {
+    transition:
+      transform 140ms var(--ease-snap),
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      opacity 160ms ease;
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  /* ─── Colores de club ───
+     --c llega de la BD; --club lo lleva a una claridad legible en ambos temas. */
+  .club {
+    --club: var(--c, #64748b);
+    --club-ink: #fff;
+  }
+  @supports (color: oklch(from red l c h)) {
+    .club {
+      --club: oklch(from var(--c, #64748b) clamp(0.42, l, 0.86) c h);
+      /* Blanco sobre clubes oscuros, casi negro sobre los claros (América, Tigres). */
+      --club-ink: oklch(from var(--c, #64748b) clamp(0.16, (0.67 - l) * 1000, 1) 0 0);
+    }
+  }
+  /* Placa de partido: los dos clubes se encuentran en diagonal. */
+  .plate {
+    --hc: var(--h, #64748b);
+    --ac: var(--a, #64748b);
+    background:
+      linear-gradient(104deg, color-mix(in oklab, var(--hc) var(--plate, 26%), transparent), transparent 46%),
+      linear-gradient(284deg, color-mix(in oklab, var(--ac) var(--plate, 26%), transparent), transparent 46%),
+      var(--color-surface);
+  }
+  @supports (color: oklch(from red l c h)) {
+    .plate {
+      --hc: oklch(from var(--h, #64748b) clamp(0.46, l, 0.8) c h);
+      --ac: oklch(from var(--a, #64748b) clamp(0.46, l, 0.8) c h);
+    }
+  }
+
+  /* ─── Esqueletos ─── */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-surface-2);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .skeleton::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--color-foreground) 7%, transparent), transparent);
+      animation: skeleton 1.3s var(--ease-glide) infinite;
+    }
+  }
+  @keyframes skeleton { to { transform: translateX(100%); } }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Cambio de pantalla. `backwards`: al acabar no queda transform (sticky/fixed intactos). */
+    .page-in { animation: page-in 220ms var(--ease-snap) backwards; }
+    @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+
+    /* Entrada escalonada: style={{ "--i": n }} */
+    .stagger { animation: stagger 380ms var(--ease-snap) backwards; animation-delay: calc(min(var(--i, 0), 8) * 40ms); }
+    @keyframes stagger { from { opacity: 0; transform: translateY(12px); } }
+
+    .digit-up { animation: digit-up 160ms var(--ease-snap); }
+    .digit-down { animation: digit-down 160ms var(--ease-snap); }
+    @keyframes digit-up { from { transform: translateY(45%); opacity: 0.2; } }
+    @keyframes digit-down { from { transform: translateY(-45%); opacity: 0.2; } }
+
+    .pop { animation: pop 420ms var(--ease-spring) backwards; }
+    @keyframes pop { from { opacity: 0; transform: scale(0.86); } }
+
+    .step-next { animation: step-next 300ms var(--ease-snap) backwards; }
+    .step-prev { animation: step-prev 300ms var(--ease-snap) backwards; }
+    @keyframes step-next { from { opacity: 0; transform: translateX(56px) rotate(1.2deg); } }
+    @keyframes step-prev { from { opacity: 0; transform: translateX(-56px) rotate(-1.2deg); } }
+
+    /* Gol en directo: barrido de luz sobre la placa. */
+    .goal-flash::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(100deg, transparent 30%, color-mix(in oklch, var(--color-arena) 45%, transparent) 50%, transparent 70%);
+      animation: goal-flash 900ms var(--ease-glide) 2 both;
+    }
+    @keyframes goal-flash { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+    .shake { animation: shake 320ms var(--ease-snap); }
+    @keyframes shake { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+
+    .bar-grow { animation: bar-grow 600ms var(--ease-snap) backwards; transform-origin: left; }
+    @keyframes bar-grow { from { transform: scaleX(0); } }
+  }
+
+  /* Rueda de goles. */
+  .goal-wheel {
+    scroll-snap-type: y mandatory;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    touch-action: pan-y;
+    mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
+  }
+  .goal-wheel::-webkit-scrollbar { display: none; }
+  .goal-wheel > * { scroll-snap-align: center; scroll-snap-stop: normal; }
+
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}

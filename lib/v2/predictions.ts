@@ -76,10 +76,10 @@ export function deadlines(list: { id: number; kickoffAt: Date }[], deadlineMode:
  * del pronóstico según el modo y el cierre (por partido o por jornada). Lo que
  * no cumple se descarta. Idempotente (upsert): el cliente puede reintentar.
  */
-export async function savePicks(poolId: number, userId: string, input: PickInput[]): Promise<{ saved: number; rejected: number }> {
+export async function savePicks(poolId: number, userId: string, input: PickInput[]): Promise<{ saved: number; rejected: number; savedIds: number[] }> {
   // Forma básica en JS; el modo de la quiniela se aplica en SQL.
   const valid = input.flatMap((p) => validatePick("marcador", p) ?? validatePick("solo_ganador", p) ?? []);
-  if (!valid.length) return { saved: 0, rejected: input.length };
+  if (!valid.length) return { saved: 0, rejected: input.length, savedIds: [] };
 
   const values = sql.join(
     valid.map((p) => sql`(${p.matchId}::int, ${p.homeScore}::smallint, ${p.awayScore}::smallint, ${p.outcome}::char(1))`),
@@ -102,7 +102,7 @@ export async function savePicks(poolId: number, userId: string, input: PickInput
           outcome = excluded.outcome, updated_at = now()
     returning match_id
   `);
-  return { saved: rows.length, rejected: input.length - rows.length };
+  return { saved: rows.length, rejected: input.length - rows.length, savedIds: rows.map((r) => r.match_id) };
 }
 
 /**

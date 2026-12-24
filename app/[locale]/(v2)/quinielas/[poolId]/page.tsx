@@ -1,7 +1,5 @@
 import { AdSlot } from "@/components/v2/ad-slot";
 import Link from "next/link";
-import { Suspense } from "react";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ArrowRight, Crown, Settings2, Sparkles, Target, Trophy } from "lucide-react";
 import { InstallBanner } from "@/components/install/install-banner";
@@ -9,7 +7,6 @@ import { Crest } from "@/components/v2/crest";
 import { HeroScoreboard, type HeroMatch } from "@/components/v2/hero-scoreboard";
 import { Mascot } from "@/components/v2/mascot";
 import { NotesBoard } from "@/components/v2/notes-board";
-import { WelcomeDialog } from "@/components/v2/welcome-dialog";
 import { RankMove } from "@/components/v2/ranking";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -18,7 +15,7 @@ import { cachedStandings, heroMatches, recentActivity } from "@/lib/v2/dashboard
 import { getPoolForMember, myPools, poolRanking } from "@/lib/v2/pools";
 import { cn, initials } from "@/lib/utils";
 import { canUse } from "@/lib/v2/rules";
-import { InviteBox } from "./invite-box";
+import { InviteBox } from "@/components/v2/invite-box";
 
 export const metadata = { robots: { index: false } };
 
@@ -56,8 +53,6 @@ export default async function PoolHome({ params }: { params: Promise<{ poolId: s
   const leader = ranking[0];
   const started = ranking.some((r) => r.points > 0);
   const tz = me.timezone ?? competition.defaultTz;
-  const host = (await headers()).get("host") ?? "quinifut.com";
-  const inviteUrl = `${host.startsWith("localhost") ? "http" : "https"}://${host}/i/${pool.joinCode}`;
   const nextOpen = hero.find((m) => m.status === "scheduled" && m.pickHome == null && !m.pickOutcome);
   const knockout = hero[0] && !hero[0].roundSlug.startsWith("jornada-");
   const manager = role === "owner" || role === "admin";
@@ -281,11 +276,8 @@ export default async function PoolHome({ params }: { params: Promise<{ poolId: s
       <NotesBoard />
 
       <div id="invitar" className="scroll-mt-20">
-        <InviteBox code={pool.joinCode} url={inviteUrl} />
+        <InviteBox code={pool.joinCode} />
       </div>
-      <Suspense>
-        <WelcomeDialog poolName={pool.name} poolId={pool.id} mode={pool.mode} />
-      </Suspense>
     </div>
   );
 }

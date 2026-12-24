@@ -12,7 +12,7 @@ export default async function ChatPage({ params }: { params: Promise<{ poolId: s
   if (!data) notFound();
   return (
     <div className="grid gap-5">
-      <PageHeader eyebrow={data.pool.name} title="Chat" description="El vestidor de tu quiniela." />
+      <PageHeader title="Chat" description="El vestidor de tu quiniela." />
       <ChatThread poolId={data.pool.id} canModerate={data.role !== "member"} />
     </div>
   );

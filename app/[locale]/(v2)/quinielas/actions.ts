@@ -1,14 +1,12 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/guards";
 import { rateLimit } from "@/lib/ratelimit";
 import { escapeHTML } from "@/lib/telegram/notify";
 import { notifyV2After } from "@/lib/telegram/events";
-import { createPool, joinPool, type PoolError } from "@/lib/v2/pools";
+import { createPool, findPoolByCode, joinPool, type PoolError } from "@/lib/v2/pools";
 import { myPicks, savePicks } from "@/lib/v2/predictions";
-import type { PickInput } from "@/lib/v2/rules";
 
 export type ActionState = { error?: string; message?: string };
 
@@ -21,42 +19,38 @@ const ERRORS: Record<PoolError | "rate_limited", string> = {
   rate_limited: "Demasiados intentos. Espera un momento.",
 };
 
-export async function createPoolAction(_: ActionState, form: FormData): Promise<ActionState> {
+export type PoolPreview = NonNullable<Awaited<ReturnType<typeof findPoolByCode>>>;
+
+export async function createPoolAction(input: { name: string; seasonId: number; mode: string; deadlineMode: string }): Promise<{ poolId: number; code: string } | { error: string; field?: "name" }> {
   const me = await requireUser();
   if (!(await rateLimit(`v2:create:${me.id}`, 10, 3600_000)).ok) return { error: ERRORS.rate_limited };
-  const mode = form.get("mode") === "solo_ganador" ? "solo_ganador" : "marcador";
-  const deadlineMode = form.get("deadlineMode") === "per_round" ? "per_round" : "per_match";
-  const r = await createPool(me.id, {
-    name: String(form.get("name") ?? ""),
-    seasonId: Number(form.get("seasonId")),
-    mode,
-    deadlineMode,
-  });
-  if (!r.ok) return { error: ERRORS[r.error] };
+  const name = String(input.name ?? "").trim();
+  const mode = input.mode === "solo_ganador" ? "solo_ganador" : "marcador";
+  const r = await createPool(me.id, { name, seasonId: Number(input.seasonId), mode, deadlineMode: input.deadlineMode === "per_round" ? "per_round" : "per_match" });
+  if (!r.ok) return { error: ERRORS[r.error], field: r.error === "invalid_name" || r.error === "money_or_prize" ? "name" : undefined };
   notifyV2After("league.new", [
     "🏆 <b>QuiniFut · quiniela nueva</b>",
-    `<b>${escapeHTML(String(form.get("name")).trim())}</b> · #${r.poolId} · ${mode}`,
+    `<b>${escapeHTML(name)}</b> · #${r.poolId} · ${mode}`,
     `👤 <code>${escapeHTML(me.email ?? me.id)}</code>`,
   ]);
-  redirect(`/quinielas/${r.poolId}?bienvenida=creada`);
+  return { poolId: r.poolId, code: r.joinCode };
 }
 
-export async function joinPoolAction(_: ActionState, form: FormData): Promise<ActionState> {
+// Mismo contador para mirar y para entrar: limita la fuerza bruta de códigos.
+const joinLimit = async (userId: string) => (await rateLimit(`v2:join:${userId}`, 20, 3600_000)).ok;
+
+export async function previewPoolAction(code: string): Promise<{ pool: PoolPreview } | { error: string }> {
   const me = await requireUser();
-  // Limita la fuerza bruta de códigos.
-  if (!(await rateLimit(`v2:join:${me.id}`, 20, 3600_000)).ok) return { error: ERRORS.rate_limited };
-  const r = await joinPool(me.id, String(form.get("code") ?? ""));
-  if (!r.ok) return { error: ERRORS[r.error] };
-  redirect(`/quinielas/${r.poolId}?bienvenida=1`);
+  if (!(await joinLimit(me.id))) return { error: ERRORS.rate_limited };
+  const pool = await findPoolByCode(String(code), me.id);
+  return pool ? { pool } : { error: ERRORS.not_found };
 }
 
-export async function savePicksAction(poolId: number, picks: PickInput[]): Promise<ActionState> {
+export async function joinPoolAction(code: string): Promise<{ poolId: number } | { error: string }> {
   const me = await requireUser();
-  if (!(await rateLimit(`v2:picks:${me.id}`, 60, 60_000)).ok) return { error: ERRORS.rate_limited };
-  const r = await savePicks(poolId, me.id, picks.slice(0, 50));
-  revalidatePath(`/quinielas/${poolId}`);
-  if (r.saved === 0 && r.rejected > 0) return { error: "Esos partidos ya están cerrados." };
-  return { message: r.rejected ? `Guardados ${r.saved}. ${r.rejected} ya estaban cerrados.` : `Guardados ${r.saved} pronósticos.` };
+  if (!(await joinLimit(me.id))) return { error: ERRORS.rate_limited };
+  const r = await joinPool(me.id, String(code));
+  return r.ok ? { poolId: r.poolId } : { error: ERRORS[r.error] };
 }
 
 /** Copia mis pronósticos de otra quiniela (mismo modo) a esta; solo partidos abiertos y sin pronóstico aquí. */
