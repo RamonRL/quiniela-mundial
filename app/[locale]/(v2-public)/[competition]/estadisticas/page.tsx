@@ -8,8 +8,8 @@ import { currentSeason, getCompetition, previousSeason, regularStandings, season
 import { goalsByRound, seasonStats } from "@/lib/v2/season-stats";
 
 export const revalidate = 600;
-// Sin esto Next genera la página en cada visita: la lista vacía activa la caché (ISR) bajo demanda.
-export const generateStaticParams = () => [];
+// Prerenderizada y revalidada (ISR). Sin generateStaticParams, Next la genera en cada visita.
+export const generateStaticParams = () => [{ competition: "liga-mx" }];
 
 type Props = { params: Promise<{ competition: string }> };
 

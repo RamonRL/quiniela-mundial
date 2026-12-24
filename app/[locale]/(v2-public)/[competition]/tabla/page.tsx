@@ -18,8 +18,8 @@ const ZONES: Record<string, { from: number; to: number; label: string }[]> = {
 };
 
 export const revalidate = 300;
-// Sin esto Next genera la página en cada visita: la lista vacía activa la caché (ISR) bajo demanda.
-export const generateStaticParams = () => [];
+// Prerenderizada y revalidada (ISR). Sin generateStaticParams, Next la genera en cada visita.
+export const generateStaticParams = () => [{ competition: "liga-mx" }];
 
 type Props = { params: Promise<{ competition: string }> };
 
