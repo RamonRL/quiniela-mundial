@@ -6,9 +6,9 @@ import { useTheme } from "next-themes";
 import { Camera, Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AvatarCropDialog } from "@/components/profile/avatar-crop-dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { cn, initials } from "@/lib/utils";
+import { Face } from "@/components/v2/ranking";
+import { cn } from "@/lib/utils";
 import { removeAvatarAction, saveTimezoneAction, uploadAvatarAction } from "./actions";
 
 export function AvatarPicker({ url, name, compact = false }: { url: string | null; name: string; compact?: boolean }) {
@@ -29,10 +29,7 @@ export function AvatarPicker({ url, name, compact = false }: { url: string | nul
   return (
     <div className="flex items-center gap-5">
       <button type="button" onClick={() => input.current?.click()} className="press group relative shrink-0 rounded-full" aria-label={current ? "Cambiar foto" : "Añadir foto"}>
-        <Avatar className={compact ? "size-16" : "size-24"}>
-          {current ? <AvatarImage src={current} alt="" /> : null}
-          <AvatarFallback className="font-display text-3xl">{initials(name)}</AvatarFallback>
-        </Avatar>
+        <Face row={{ name, avatarUrl: current }} className={compact ? "size-16 text-2xl" : "size-24 text-4xl"} />
         <span className="absolute -bottom-1 -right-1 grid size-8 place-items-center rounded-full border-2 border-[var(--color-bg)] bg-[var(--color-brand)] text-white">
           <Camera className="size-4" />
         </span>
@@ -87,13 +84,13 @@ export function ThemePicker() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const opts = [
-    { v: "dark", label: "Estadio", sub: "Oscuro", icon: Moon },
-    { v: "light", label: "Papel", sub: "Claro", icon: Sun },
-    { v: "system", label: "Automático", sub: "Como tu dispositivo", icon: Monitor },
+    { v: "dark", label: "Noche", icon: Moon },
+    { v: "light", label: "Día", icon: Sun },
+    { v: "system", label: "Automático", icon: Monitor },
   ] as const;
   return (
     <div className="grid grid-cols-3 gap-2">
-      {opts.map(({ v, label, sub, icon: Icon }) => {
+      {opts.map(({ v, label, icon: Icon }) => {
         const on = mounted && theme === v;
         return (
           <button
@@ -101,14 +98,19 @@ export function ThemePicker() {
             type="button"
             onClick={() => setTheme(v)}
             aria-pressed={on}
-            className={cn(
-              "grid justify-items-center gap-1 rounded-xl border p-3 text-center transition",
-              on ? "border-[var(--color-arena)] bg-[color-mix(in_oklch,var(--color-arena)_8%,transparent)]" : "border-[var(--color-border)] hover:border-[var(--color-arena)]/50",
-            )}
+            className={cn("press grid gap-2 rounded-2xl p-1.5 pb-3 text-center", on ? "bg-[var(--color-foreground)] text-[var(--color-bg)]" : "bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)]")}
           >
-            <Icon className={cn("size-5", on ? "text-[var(--color-arena)]" : "text-[var(--color-muted-foreground)]")} />
-            <span className="font-display text-base leading-tight">{label}</span>
-            <span className="text-[0.65rem] text-[var(--color-muted-foreground)]">{sub}</span>
+            {/* Miniatura de la app en cada tema; la automática enseña los dos. */}
+            <span aria-hidden className="grid h-24 overflow-hidden rounded-xl" style={{ background: v === "dark" ? "#07090f" : v === "light" ? "#f8f3ea" : "linear-gradient(115deg, #07090f 50%, #f8f3ea 50%)" }}>
+              <span className="grid content-center gap-1.5 px-3">
+                <span className="h-2.5 w-1/2 rounded-full" style={{ background: v === "light" ? "#17110b" : "#f4efe6" }} />
+                <span className="h-5 rounded-md bg-[var(--color-brand)]" />
+                <span className="h-2 w-3/4 rounded-full bg-[#8b8f99]/60" />
+              </span>
+            </span>
+            <span className="flex items-center justify-center gap-1.5 text-sm font-semibold">
+              <Icon className="hidden size-4 min-[380px]:block" /> {label}
+            </span>
           </button>
         );
       })}
@@ -152,7 +154,7 @@ export function TimezonePicker({ current }: { current: string | null }) {
             else toast.error("Zona horaria no válida");
           });
         }}
-        className="h-11 w-full rounded-md border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 text-sm"
+        aria-label="Zona horaria" className="h-12 w-full rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-surface-2)] px-3"
       >
         {ZONES.map(([v, label]) => (
           <option key={v} value={v}>
@@ -162,7 +164,7 @@ export function TimezonePicker({ current }: { current: string | null }) {
         {value && !ZONES.some(([v]) => v === value) && <option value={value}>{value}</option>}
       </select>
       {detected && detected !== value && (
-        <button type="button" className="w-fit text-xs text-[var(--color-arena)] hover:underline" onClick={() => start(async () => void (await saveTimezoneAction(detected), setValue(detected)))}>
+        <button type="button" className="min-h-11 w-fit text-left text-sm font-semibold text-[var(--color-arena)] hover:underline" onClick={() => start(async () => void (await saveTimezoneAction(detected), setValue(detected)))}>
           Usar la de este dispositivo ({detected})
         </button>
       )}

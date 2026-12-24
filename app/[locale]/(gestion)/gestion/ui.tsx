@@ -5,7 +5,7 @@ export function Card({ title, children, className, action }: { title?: string; c
     <section className={cn("grid min-w-0 content-start gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5", className)}>
       {(title || action) && (
         <div className="flex items-center justify-between gap-3">
-          {title && <h2 className="font-mono text-[0.62rem] uppercase tracking-[0.28em] text-[var(--color-muted-foreground)]">{title}</h2>}
+          {title && <h2 className="text-xs font-semibold text-[var(--color-muted-foreground)]">{title}</h2>}
           {action}
         </div>
       )}
@@ -17,7 +17,7 @@ export function Card({ title, children, className, action }: { title?: string; c
 export function Kpi({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "ok" | "warn" | "bad" }) {
   return (
     <div className="grid gap-0.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
-      <span className="font-mono text-[0.55rem] uppercase tracking-[0.22em] text-[var(--color-muted-foreground)]">{label}</span>
+      <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">{label}</span>
       <span
         className={cn(
           "font-display text-3xl tabular",

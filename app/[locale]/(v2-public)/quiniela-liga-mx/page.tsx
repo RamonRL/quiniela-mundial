@@ -11,9 +11,8 @@ export const metadata = {
 export default function QuinielaLigaMx() {
   return (
     <Landing
-      eyebrow="Liga MX · Clausura 2027"
       title="Quiniela Liga MX gratis, sin apuestas"
-      subtitle="Pronostica cada jornada y la liguilla con tus amigos o tu oficina. Ranking en vivo y marcadores en directo."
+      subtitle="Clausura 2027: pronostica cada jornada y la Liguilla con tus amigos o tu oficina. Ranking en vivo y marcadores en directo."
     />
   );
 }

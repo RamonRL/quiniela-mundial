@@ -1,511 +1,126 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
 import Link from "next/link";
-import {
-  Apple,
-  ArrowRight,
-  Check,
-  ChevronDown,
-  Copy,
-  Download,
-  ExternalLink,
-  MonitorSmartphone,
-  MoreVertical,
-  Plus,
-  ScanLine,
-  Share,
-  Smartphone,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, Check, Download, MoreVertical, Plus, Share } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { Button } from "@/components/ui/button";
 import { BRAND } from "@/lib/brand";
 
-const PWA_URL = `${BRAND.url}/instalar`;
-
-/**
- * Evento del navegador para PWA install. Tipado mínimo porque
- * `lib.dom.d.ts` no lo expone — sigue siendo un draft de WICG.
- */
-type BeforeInstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
-};
-
-type Platform =
-  | "loading"
-  | "ios-safari"
-  | "ios-chrome"
-  | "android"
-  | "desktop"
-  | "unknown";
-
-const APP_URL = BRAND.domain;
+/** Draft de WICG: `lib.dom.d.ts` no lo expone. */
+type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
+type Platform = "ios" | "android" | "desktop";
 
 function detectPlatform(): Platform {
-  if (typeof navigator === "undefined" || typeof window === "undefined") {
-    return "loading";
-  }
   const ua = navigator.userAgent.toLowerCase();
-  const isIOS = /iphone|ipad|ipod/.test(ua);
-  const isAndroid = /android/.test(ua);
-  // iOS browsers que NO permiten "add to home" porque no son Safari.
-  // CriOS = Chrome iOS, FxiOS = Firefox iOS, EdgiOS = Edge iOS.
-  const isIOSAlt = isIOS && /(crios|fxios|edgios)/.test(ua);
-  if (isIOS && !isIOSAlt) return "ios-safari";
-  if (isIOSAlt) return "ios-chrome";
-  if (isAndroid) return "android";
-  if (window.innerWidth >= 768) return "desktop";
-  return "unknown";
+  // iPadOS se presenta como Mac: lo delata la pantalla táctil.
+  if (/iphone|ipad|ipod/.test(ua) || (/macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
+  return /android/.test(ua) ? "android" : "desktop";
 }
 
-function isStandalone(): boolean {
-  if (typeof window === "undefined") return false;
-  if (window.matchMedia("(display-mode: standalone)").matches) return true;
-  // iOS pre-PWA exposes navigator.standalone (no en types modernos).
-  const navAny = navigator as Navigator & { standalone?: boolean };
-  return navAny.standalone === true;
-}
+const STEPS = {
+  ios: [
+    { icon: Share, title: "Toca Compartir", text: "El cuadro con la flecha hacia arriba, en la barra del navegador." },
+    { icon: Plus, title: "Agregar a inicio", text: "Baja en el menú si no lo ves de entrada." },
+    { icon: Check, title: "Toca Agregar", text: "Arriba a la derecha. Listo." },
+  ],
+  android: [
+    { icon: MoreVertical, title: "Abre el menú", text: "Los tres puntos, arriba a la derecha en Chrome." },
+    { icon: Plus, title: "Instalar app", text: "O «Agregar a pantalla de inicio», según tu teléfono." },
+    { icon: Check, title: "Confirma", text: "Listo." },
+  ],
+};
 
 export function InstallExperience() {
-  const [platform, setPlatform] = useState<Platform>("loading");
+  const [platform, setPlatform] = useState<Platform | null>(null);
   const [installed, setInstalled] = useState(false);
-  const [deferredPrompt, setDeferredPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
+  const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
     setPlatform(detectPlatform());
-    setInstalled(isStandalone());
-
-    // Android Chrome: capturamos el evento si llega. Chrome decide
-    // cuándo emitirlo (engagement heuristics) — si no llega en X
-    // segundos, mostramos instrucciones manuales como fallback.
-    const handler = (e: Event) => {
+    setInstalled(matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+    // Chrome decide cuándo lo ofrece; si no llega, quedan los pasos a mano.
+    const onPrompt = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      setPrompt(e as BeforeInstallPromptEvent);
     };
-    window.addEventListener("beforeinstallprompt", handler);
-
-    // appinstalled (estándar) → la instalación terminó.
-    const installedHandler = () => {
-      setInstalled(true);
-      setDeferredPrompt(null);
-    };
-    window.addEventListener("appinstalled", installedHandler);
-
+    const onInstalled = () => setInstalled(true);
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
     return () => {
-      window.removeEventListener("beforeinstallprompt", handler);
-      window.removeEventListener("appinstalled", installedHandler);
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
 
-  const handleInstallClick = async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    const choice = await deferredPrompt.userChoice;
-    if (choice.outcome === "accepted") {
-      setInstalled(true);
-    }
-    setDeferredPrompt(null);
-  };
+  async function install() {
+    if (!prompt) return;
+    await prompt.prompt();
+    if ((await prompt.userChoice).outcome === "accepted") setInstalled(true);
+    setPrompt(null);
+  }
 
-  if (platform === "loading") {
+  const icon = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/icon.png" alt="" width={96} height={96} className="size-24 rounded-[22px] shadow-xl" />
+  );
+
+  if (!platform) return <div role="status" className="grid gap-4"><span className="sr-only">Cargando…</span><span className="skeleton size-24 rounded-[22px]" /><span className="skeleton h-28 rounded-2xl" /></div>;
+
+  if (installed)
     return (
-      <div className="mt-12 flex flex-1 items-center justify-center">
-        <span className="size-8 animate-spin rounded-full border-2 border-[var(--color-arena)] border-t-transparent" />
+      <div className="page-in grid flex-1 content-center justify-items-center gap-5 text-center">
+        <span className="pop">{icon}</span>
+        <h1 className="font-display text-5xl">Ya la tienes</h1>
+        <p className="text-[var(--color-muted-foreground)]">Búscala como {BRAND.name} en tu pantalla de inicio.</p>
+        <Button asChild size="lg">
+          <Link href="/quinielas">Ir a mis quinielas <ArrowRight /></Link>
+        </Button>
       </div>
     );
-  }
 
-  if (installed) {
-    return <AlreadyInstalled />;
-  }
+  if (platform === "desktop")
+    return (
+      <div className="page-in grid flex-1 content-center justify-items-center gap-6 text-center">
+        <h1 className="text-balance font-display text-5xl">Llévala en tu teléfono</h1>
+        <p className="text-pretty text-[var(--color-muted-foreground)]">Apunta la cámara al código y te decimos cómo dejarla en tu pantalla de inicio.</p>
+        <div className="rounded-3xl bg-white p-5">
+          <QRCodeSVG value={`${BRAND.url}/instalar`} size={220} level="M" marginSize={0} fgColor="#0e1014" bgColor="#ffffff" title="Código QR para instalar la app" />
+        </div>
+        {prompt && (
+          <Button variant="secondary" size="lg" onClick={install}>
+            <Download /> Instalar en esta computadora
+          </Button>
+        )}
+      </div>
+    );
 
-  switch (platform) {
-    case "ios-safari":
-      return <IOSSafari />;
-    case "ios-chrome":
-      return <IOSChrome />;
-    case "android":
-      return (
-        <Android
-          canPrompt={deferredPrompt != null}
-          onInstall={handleInstallClick}
-        />
-      );
-    case "desktop":
-      return <Desktop />;
-    default:
-      return <Unknown />;
-  }
-}
-
-// ──────────────────────────────────────────────────────────────
-// Variantes
-// ──────────────────────────────────────────────────────────────
-
-function AlreadyInstalled() {
-  const t = useTranslations("install");
   return (
-    <div className="mt-10 flex flex-1 flex-col items-center justify-center text-center">
-      <span className="grid size-16 place-items-center rounded-full bg-[var(--color-arena)]/15 text-[var(--color-arena)]">
-        <Check className="size-8" />
-      </span>
-      <h1 className="mt-5 font-display text-3xl tracking-tight">{t("aiTitle")}</h1>
-      <p className="mt-3 max-w-xs font-editorial text-base italic leading-snug text-[var(--color-muted-foreground)]">
-        {t("aiBody")}
-      </p>
-      <Link
-        href="/quinielas"
-        className="mt-8 inline-flex h-12 items-center gap-2 rounded-md bg-[var(--color-arena)] px-6 font-mono text-[0.7rem] uppercase tracking-[0.2em] text-white shadow-[var(--shadow-arena)] transition hover:opacity-90"
-      >
-        {t("aiCta")} <ArrowRight className="size-4" />
-      </Link>
-    </div>
-  );
-}
-
-function Android({
-  canPrompt,
-  onInstall,
-}: {
-  canPrompt: boolean;
-  onInstall: () => void;
-}) {
-  const t = useTranslations("install");
-  return (
-    <div className="mt-8 flex flex-1 flex-col">
-      <Header eyebrow={t("andEyebrow")} title={t("andTitle")} body={t("andBody")} />
-
-      {canPrompt ? (
-        <button
-          type="button"
-          onClick={onInstall}
-          className="mt-8 inline-flex h-14 w-full items-center justify-center gap-3 rounded-md bg-[var(--color-arena)] font-mono text-sm uppercase tracking-[0.16em] text-white shadow-[var(--shadow-arena)] transition hover:opacity-90"
-        >
-          <Download className="size-5" />
-          {t("andInstall")}
-        </button>
+    <div className="page-in grid flex-1 content-start gap-8">
+      <div className="flex items-center gap-5">
+        {icon}
+        <h1 className="text-balance font-display text-5xl">Déjala en tu inicio</h1>
+      </div>
+      <p className="text-pretty text-[var(--color-muted-foreground)]">Se abre como cualquier app, a pantalla completa. Sin tienda y casi sin ocupar espacio.</p>
+      {prompt ? (
+        <Button size="lg" className="h-16 text-lg" onClick={install}>
+          <Download /> Instalar {BRAND.name}
+        </Button>
       ) : (
-        <div className="mt-6 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-          <p className="font-mono text-[0.6rem] uppercase tracking-[0.28em] text-[var(--color-arena)]">
-            {t("andManualLabel")}
-          </p>
-          <ol className="mt-3 space-y-3 font-editorial text-sm leading-snug text-[var(--color-foreground)]">
-            <Step n={1}>
-              {t.rich("andStep1", {
-                icon: () => <MoreVertical className="inline size-4 align-text-bottom" />,
-              })}
-            </Step>
-            <Step n={2}>
-              {t.rich("andStep2", { b: (c) => <strong>{c}</strong> })}
-            </Step>
-            <Step n={3}>{t("andStep3")}</Step>
-          </ol>
-          <p className="mt-4 font-editorial text-xs italic leading-snug text-[var(--color-muted-foreground)]">
-            {t("andManualNote")}
-          </p>
-        </div>
+        <ol className="grid gap-6">
+          {STEPS[platform].map((s, i) => (
+            <li key={s.title} className="stagger flex items-center gap-4" style={{ "--i": i } as React.CSSProperties}>
+              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[var(--color-foreground)] text-[var(--color-bg)]">
+                <s.icon className="size-6" />
+              </span>
+              <span className="grid">
+                <span className="font-display text-2xl">{i + 1}. {s.title}</span>
+                <span className="text-[var(--color-muted-foreground)]">{s.text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       )}
-
-      <Footer />
-    </div>
-  );
-}
-
-function IOSSafari() {
-  const t = useTranslations("install");
-  return (
-    <div className="mt-8 flex flex-1 flex-col">
-      <Header eyebrow={t("iosEyebrow")} title={t("iosTitle")} body={t("iosBody")} />
-
-      <ol className="mt-8 space-y-4">
-        <BigStep
-          n={1}
-          icon={<Share className="size-5" />}
-          title={t("iosS1Title")}
-          body={t("iosS1Body")}
-          highlight
-        />
-        <BigStep
-          n={2}
-          icon={<Plus className="size-5" />}
-          title={t("iosS2Title")}
-          body={t("iosS2Body")}
-        />
-        <BigStep
-          n={3}
-          icon={<Check className="size-5" />}
-          title={t("iosS3Title")}
-          body={t("iosS3Body")}
-        />
-      </ol>
-
-      <HomeScreenPreview caption={t("iosHomeCaption")} />
-
-      {/* Pista visual que apunta a la zona donde está el botón
-          compartir — el del medio de la barra inferior de Safari. */}
-      <div className="mt-10 flex flex-col items-center text-[var(--color-arena)]">
-        <p className="font-mono text-[0.6rem] uppercase tracking-[0.28em]">
-          {t("iosShareHint")}
-        </p>
-        <ChevronDown
-          className="install-ios-chevron mt-1 size-7"
-          style={{ animationDelay: "0s" }}
-        />
-        <ChevronDown
-          className="install-ios-chevron mt-[-14px] size-7 opacity-60"
-          style={{ animationDelay: "0.15s" }}
-        />
-        <ChevronDown
-          className="install-ios-chevron mt-[-14px] size-7 opacity-30"
-          style={{ animationDelay: "0.3s" }}
-        />
-      </div>
-
-      <Footer />
-    </div>
-  );
-}
-
-function IOSChrome() {
-  const t = useTranslations("install");
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(PWA_URL);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Algunos navegadores móviles bloquean clipboard sin gesture
-      // user — silencioso, el user puede tocar el enlace de abajo.
-    }
-  };
-
-  return (
-    <div className="mt-8 flex flex-1 flex-col">
-      <Header eyebrow={t("icEyebrow")} title={t("icTitle")} body={t("icBody")} />
-
-      <div className="mt-8 space-y-4">
-        <BigStep
-          n={1}
-          icon={<Copy className="size-5" />}
-          title={t("icS1Title")}
-          body={
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="mt-1 inline-flex items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 font-mono text-[0.7rem] text-[var(--color-foreground)] transition hover:border-[var(--color-arena)]/40"
-            >
-              {copied ? (
-                <>
-                  <Check className="size-3.5" /> {t("icCopied")}
-                </>
-              ) : (
-                <>
-                  <Copy className="size-3.5" /> {APP_URL}/instalar
-                </>
-              )}
-            </button>
-          }
-          highlight
-        />
-        <BigStep
-          n={2}
-          icon={<Apple className="size-5" />}
-          title={t("icS2Title")}
-          body={t("icS2Body")}
-        />
-        <BigStep
-          n={3}
-          icon={<Plus className="size-5" />}
-          title={t("icS3Title")}
-          body={t("icS3Body")}
-        />
-      </div>
-
-      <HomeScreenPreview caption={t("icHomeCaption")} />
-
-      <Footer />
-    </div>
-  );
-}
-
-function Desktop() {
-  const t = useTranslations("install");
-  return (
-    <div className="mt-8 flex flex-1 flex-col">
-      <Header eyebrow={t("deskEyebrow")} title={t("deskTitle")} body={t("deskBody")} />
-
-      <div className="mt-8 flex flex-col items-center gap-4">
-        <div className="relative rounded-xl border-2 border-[var(--color-arena)]/40 bg-white p-3 shadow-[var(--shadow-arena)]">
-          <QRCodeSVG
-            value={PWA_URL}
-            size={200}
-            level="M"
-            marginSize={0}
-            fgColor="#0e1014"
-            bgColor="#ffffff"
-          />
-          <span
-            aria-hidden
-            className="install-qr-pin absolute -right-2 -top-2 grid size-8 place-items-center rounded-full bg-[var(--color-arena)] text-white shadow-[var(--shadow-arena)]"
-          >
-            <ScanLine className="size-4" />
-          </span>
-        </div>
-        <p className="max-w-xs text-center font-editorial text-sm italic leading-snug text-[var(--color-muted-foreground)]">
-          {t("deskQrNote")}
-        </p>
-      </div>
-
-      <div className="mt-10 flex items-center justify-center">
-        <Link
-          href="/quinielas"
-          className="inline-flex items-center gap-1.5 font-mono text-[0.6rem] uppercase tracking-[0.28em] text-[var(--color-muted-foreground)] transition hover:text-[var(--color-arena)]"
-        >
-          {t("deskContinue")} <ExternalLink className="size-3" />
-        </Link>
-      </div>
-
-      <Footer />
-    </div>
-  );
-}
-
-function Unknown() {
-  const t = useTranslations("install");
-  return (
-    <div className="mt-10 flex flex-1 flex-col items-center justify-center text-center">
-      <span className="grid size-14 place-items-center rounded-full bg-[var(--color-arena)]/15 text-[var(--color-arena)]">
-        <MonitorSmartphone className="size-7" />
-      </span>
-      <h1 className="mt-5 font-display text-2xl tracking-tight">{t("unkTitle")}</h1>
-      <p className="mt-3 max-w-xs font-editorial text-base italic leading-snug text-[var(--color-muted-foreground)]">
-        {t("unkBody")}
-      </p>
-    </div>
-  );
-}
-
-// ──────────────────────────────────────────────────────────────
-// Sub-componentes compartidos
-// ──────────────────────────────────────────────────────────────
-
-function Header({
-  eyebrow,
-  title,
-  body,
-}: {
-  eyebrow: string;
-  title: string;
-  body: string;
-}) {
-  return (
-    <div className="mt-8 flex flex-col items-center text-center">
-      <span className="grid size-14 place-items-center rounded-full bg-[var(--color-arena)]/15 text-[var(--color-arena)]">
-        <Smartphone className="size-7" />
-      </span>
-      <p className="mt-4 font-mono text-[0.6rem] uppercase tracking-[0.32em] text-[var(--color-arena)]">
-        {eyebrow}
-      </p>
-      <h1 className="mt-2 font-display text-3xl tracking-tight">{title}</h1>
-      <p className="mt-3 max-w-sm font-editorial text-base italic leading-snug text-[var(--color-muted-foreground)]">
-        {body}
-      </p>
-    </div>
-  );
-}
-
-function BigStep({
-  n,
-  icon,
-  title,
-  body,
-  highlight,
-}: {
-  n: number;
-  icon: React.ReactNode;
-  title: string;
-  body: React.ReactNode;
-  highlight?: boolean;
-}) {
-  return (
-    <div
-      className={`flex gap-3 rounded-lg border p-3.5 ${
-        highlight
-          ? "border-[var(--color-arena)]/40 bg-[var(--color-arena)]/5"
-          : "border-[var(--color-border)] bg-[var(--color-surface)]"
-      }`}
-    >
-      <div className="flex flex-col items-center">
-        <span className="grid size-9 place-items-center rounded-full bg-[var(--color-arena)] font-mono text-[0.7rem] font-bold text-white">
-          {n}
-        </span>
-      </div>
-      <div className="flex-1">
-        <div className="flex items-center gap-2 text-[var(--color-foreground)]">
-          <span className="text-[var(--color-arena)]">{icon}</span>
-          <p className="font-display text-lg leading-tight tracking-tight">{title}</p>
-        </div>
-        <div className="mt-1 font-editorial text-sm italic leading-snug text-[var(--color-muted-foreground)]">
-          {body}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Step({ n, children }: { n: number; children: React.ReactNode }) {
-  return (
-    <li className="flex items-start gap-2.5">
-      <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-[var(--color-arena)] font-mono text-[0.65rem] font-bold text-white">
-        {n}
-      </span>
-      <span className="flex-1">{children}</span>
-    </li>
-  );
-}
-
-/**
- * Preview de cómo queda el icono en la pantalla de inicio del
- * dispositivo. La captura es de iOS (favicon/app.jpg movida a
- * /public/install-preview-ios.jpg) — el icono y el caption son los
- * mismos en Android (con un fondo distinto), así que reutilizamos.
- */
-function HomeScreenPreview({ caption }: { caption: string }) {
-  return (
-    <div className="mt-8">
-      <p className="text-center font-mono text-[0.55rem] uppercase tracking-[0.32em] text-[var(--color-muted-foreground)]">
-        {caption}
-      </p>
-      <div className="mt-3 flex justify-center">
-        {/* Marco que evoca un trocito de wallpaper iOS — gradient
-            azulado oscuro con halftone sutil. Encuadra el icono real. */}
-        <div className="relative overflow-hidden rounded-3xl border border-[var(--color-border)] bg-gradient-to-br from-[#1a2440] via-[#0e1530] to-[#0a0d1c] p-6 shadow-[var(--shadow-elev-2)]">
-          <span
-            aria-hidden
-            className="halftone pointer-events-none absolute inset-0 opacity-[0.06]"
-          />
-          <div className="relative grid justify-items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icon.png" alt={`Icono de ${BRAND.name} en la pantalla de inicio`} width={96} height={96} className="size-24 rounded-[22px] shadow-[var(--shadow-elev-2)]" />
-            <span className="text-sm font-medium text-white">{BRAND.name}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Footer() {
-  const t = useTranslations("install");
-  return (
-    <div className="mt-auto pt-10">
-      <p className="text-center font-editorial text-xs italic text-[var(--color-muted-foreground)]">
-        {t("footer")}
-      </p>
     </div>
   );
 }

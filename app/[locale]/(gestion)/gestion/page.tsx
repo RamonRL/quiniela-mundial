@@ -38,7 +38,7 @@ export default async function GestionHome() {
           )}
           <ul className="flex flex-wrap gap-2">
             {k.tiers.map((t) => (
-              <li key={t.tier} className="rounded-full border border-[var(--color-border)] px-2.5 py-1 font-mono text-[0.6rem] uppercase tracking-[0.12em]">
+              <li key={t.tier} className="rounded-full border border-[var(--color-border)] px-2.5 py-1 text-xs font-semibold">
                 {TIER_LABEL[t.tier] ?? t.tier}: {t.n}
               </li>
             ))}

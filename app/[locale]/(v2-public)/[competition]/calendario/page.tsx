@@ -1,13 +1,10 @@
 import { Fragment } from "react";
-import { AdSlot } from "@/components/v2/ad-slot";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  CompetitionHeader,
-  CreateCta,
-  MatchRow,
-} from "@/components/v2/public-ui";
+import { AdSlot } from "@/components/v2/ad-slot";
+import { CompetitionHeader, CreateCta, MatchDays } from "@/components/v2/public-ui";
+import { RoundStrip } from "@/components/v2/round-strip";
+import { Section } from "@/components/v2/section";
 import { currentSeason, getCompetition, seasonSchedule } from "@/lib/v2/public";
 
 export const revalidate = 300;
@@ -31,60 +28,37 @@ export default async function CalendarioPage({ params }: Props) {
   if (!comp?.enabled) notFound();
   const season = await currentSeason(comp.id);
   if (!season) notFound();
-  const schedule = await seasonSchedule(season.id);
+  const rounds = [...Map.groupBy(await seasonSchedule(season.id), (m) => m.roundSlug).values()];
+  const done = (ms: (typeof rounds)[number]) => ms.every((m) => m.status === "finished" || m.status === "cancelled");
+  // Se abre por donde va el torneo: lo que viene primero, lo ya jugado al final.
+  const coming = rounds.filter((ms) => !done(ms));
+  const past = rounds.filter(done).reverse();
+  const now = (coming[0] ?? past[0])[0].roundSlug;
 
-  const fmt = new Intl.DateTimeFormat("es-MX", {
-    timeZone: comp.defaultTz,
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  const byRound = Map.groupBy(schedule, (m) => m.roundSlug);
-
-  const next = schedule.find((m) => m.status !== "finished")?.roundSlug;
+  const block = (ms: (typeof rounds)[number], i: number) => (
+    <Fragment key={ms[0].roundSlug}>
+      {i > 0 && i % 3 === 0 && <AdSlot placement="public-list" />}
+      <Section
+        id={ms[0].roundSlug}
+        title={ms[0].roundName}
+        href={`/${comp.slug}/jornada/${ms[0].roundSlug}`}
+        more="Ver jornada"
+        className={i > 1 ? "[contain-intrinsic-size:auto_700px] [content-visibility:auto]" : undefined}
+      >
+        <MatchDays ms={ms} compSlug={comp.slug} tz={comp.defaultTz} />
+      </Section>
+    </Fragment>
+  );
 
   return (
-    <div className="grid gap-8">
-      <CompetitionHeader
-        comp={comp}
-        season={season.name}
-        active="calendario"
-        title="Calendario"
-        description="Fechas, horarios del centro de México y resultados de todas las jornadas."
-      />
-      {[...byRound.values()].map((ms, i) => (
-        <Fragment key={ms[0].roundSlug}>
-          {i > 0 && i % 3 === 0 && <AdSlot placement="public-list" />}
-          <section id={ms[0].roundSlug} className="grid scroll-mt-20 gap-2">
-            <div className="flex items-center gap-3">
-              <span
-                className={`h-px w-6 ${ms[0].roundSlug === next ? "bg-[var(--color-arena)]" : "bg-[var(--color-border-strong)]"}`}
-              />
-              <h2 className="font-display text-2xl tracking-tight">
-                <Link
-                  className="hover:text-[var(--color-arena)]"
-                  href={`/${comp.slug}/jornada/${ms[0].roundSlug}`}
-                >
-                  {ms[0].roundName}
-                </Link>
-              </h2>
-              {ms[0].roundSlug === next && (
-                <span className="rounded-full bg-[var(--color-arena)] px-2 py-0.5 font-mono text-[0.55rem] uppercase tracking-[0.2em] text-white">
-                  Ahora
-                </span>
-              )}
-              <span className="h-px flex-1 bg-[var(--color-border)]" />
-            </div>
-            <div className="divide-y divide-[var(--color-border)] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-              {ms.map((m) => (
-                <MatchRow key={m.id} m={m} compSlug={comp.slug} fmt={fmt} />
-              ))}
-            </div>
-          </section>
-        </Fragment>
-      ))}
+    <div className="grid grid-cols-1 gap-10">
+      <div className="grid min-w-0 gap-6">
+        <CompetitionHeader comp={comp} season={season.name} active="calendario" title="Calendario" description="Horarios del centro de México. Toca un partido para ver cómo llega cada equipo." />
+        <RoundStrip rounds={rounds.map((ms) => ({ slug: ms[0].roundSlug, name: ms[0].roundName, done: done(ms) }))} active={now} base={`/${comp.slug}/jornada`} />
+      </div>
+      {coming.map(block)}
+      {past.length > 0 && coming.length > 0 && <h2 className="border-t border-[var(--color-border)] pt-10 font-display text-4xl">Ya jugadas</h2>}
+      {past.map(block)}
       <CreateCta />
     </div>
   );

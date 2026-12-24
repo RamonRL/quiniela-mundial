@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { AnnouncementBanner } from "@/components/shell/announcement-banner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,26 +11,25 @@ import { announcementAction, type SettingsState } from "./actions";
 export function AnnouncementEditor({ poolId, poolName, current }: { poolId: number; poolName: string; current: string }) {
   const [text, setText] = useState(current);
   const [state, action, pending] = useActionState<SettingsState, FormData>(announcementAction, {});
+  useEffect(() => {
+    if (state.ok) toast.success("Anuncio publicado");
+    if (state.error) toast.error(state.error);
+  }, [state]);
   return (
     <form action={action} className="grid gap-3">
       <input type="hidden" name="poolId" value={poolId} />
-      <Textarea name="announcement" value={text} onChange={(e) => setText(e.target.value)} maxLength={280} rows={3} placeholder="Avisos, normas y fechas para todo el grupo" />
-      <div className="flex items-center justify-between text-xs text-[var(--color-muted-foreground)]">
-        <span>{text.length}/280 · déjalo vacío para quitarlo</span>
-        <Button type="submit" size="sm" disabled={pending}>
-          {pending ? "Guardando…" : "Publicar anuncio"}
-        </Button>
-      </div>
-      {state.error && <p className="text-sm text-[var(--color-danger)]">{state.error}</p>}
-      {state.ok && <p className="text-sm text-[var(--color-muted-foreground)]">Publicado.</p>}
       {text.trim() && (
-        <div className="grid gap-1.5">
-          <p className="font-mono text-[0.58rem] uppercase tracking-[0.28em] text-[var(--color-muted-foreground)]">Vista previa</p>
-          <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
-            <AnnouncementBanner leagueName={poolName} message={text} label="Anuncio" dismissLabel="Cerrar" />
-          </div>
+        <div className="overflow-hidden rounded-2xl">
+          <AnnouncementBanner leagueName={poolName} message={text} label="Así se verá" />
         </div>
       )}
+      <Textarea name="announcement" value={text} onChange={(e) => setText(e.target.value)} maxLength={280} rows={3} aria-label="Texto del anuncio" placeholder="Avisos, normas y fechas para todo el grupo" />
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm tabular text-[var(--color-muted-foreground)]">{text.length}/280</span>
+        <Button type="submit" disabled={pending || text === current}>
+          {current && !text.trim() ? "Quitar anuncio" : "Publicar"}
+        </Button>
+      </div>
     </form>
   );
 }

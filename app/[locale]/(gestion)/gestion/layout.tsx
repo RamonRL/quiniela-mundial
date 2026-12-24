@@ -16,10 +16,10 @@ export default async function GestionLayout({ children }: { children: React.Reac
           <Link href="/gestion" className="flex items-center gap-2 font-display text-xl tracking-tight">
             <ShieldCheck className="size-5 text-[var(--color-arena)]" /> Gestión
           </Link>
-          <span className="truncate font-mono text-[0.6rem] uppercase tracking-[0.2em] text-[var(--color-muted-foreground)]">{me.nickname ?? me.email}</span>
+          <span className="truncate text-xs font-semibold text-[var(--color-muted-foreground)]">{me.nickname ?? me.email}</span>
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
-            <Link href="/quinielas" className="font-mono text-[0.6rem] uppercase tracking-[0.2em] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]">
+            <Link href="/quinielas" className="text-xs font-semibold text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]">
               App →
             </Link>
           </div>

@@ -85,18 +85,18 @@ export function AvatarCropDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-white/20 px-3 font-mono text-[0.65rem] uppercase tracking-[0.18em] transition hover:bg-white/10 disabled:opacity-40"
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-sm font-semibold transition hover:bg-white/10 disabled:opacity-40"
           >
             <X className="size-3.5" /> Cancelar
           </button>
-          <p className="font-mono text-[0.6rem] uppercase tracking-[0.22em] text-white/70">
+          <p className="text-sm font-semibold text-white/70">
             Ajusta tu foto
           </p>
           <button
             type="button"
             onClick={handleConfirm}
             disabled={busy || !croppedArea || !sourceUrl}
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-[var(--color-arena)] bg-[var(--color-arena)] px-3 font-mono text-[0.65rem] uppercase tracking-[0.18em] text-white shadow-[var(--shadow-arena)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--color-arena)] bg-[var(--color-arena)] px-3 text-sm font-semibold text-white shadow-[var(--shadow-arena)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? (
               <Loader2 className="size-3.5 animate-spin" />
@@ -146,7 +146,7 @@ export function AvatarCropDialog({
             />
             <ZoomIn className="size-4 text-white/70" />
           </div>
-          <p className="mt-1 text-center font-mono text-[0.55rem] uppercase tracking-[0.22em] text-white/50">
+          <p className="mt-1 text-center text-sm font-semibold text-white/50">
             Arrastra para mover · pellizca o usa la rueda para hacer zoom
           </p>
           {error ? (

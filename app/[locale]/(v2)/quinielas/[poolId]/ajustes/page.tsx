@@ -1,53 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Building2, Download, ImageIcon, Lock, Megaphone, PenLine, Users } from "lucide-react";
+import { Download, Upload } from "lucide-react";
 import { PageHeader } from "@/components/shell/page-header";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Face } from "@/components/v2/ranking";
+import { Section } from "@/components/v2/section";
 import { requireUser } from "@/lib/auth/guards";
 import { BRAND } from "@/lib/brand";
 import { departmentsOf, poolMembersForAdmin } from "@/lib/v2/pool-admin";
 import { getPoolForMember } from "@/lib/v2/pools";
-import { canUse, type Feature } from "@/lib/v2/rules";
-import { initials } from "@/lib/utils";
+import { canUse } from "@/lib/v2/rules";
 import { addDepartmentAction, assignDepartmentAction, brandLogoAction, deleteDepartmentAction, removeMemberAction, renameAction } from "./actions";
 import { AnnouncementEditor } from "./announcement-editor";
 import { SettingsForm } from "./settings-form";
 
 export const metadata = { title: "Ajustes de la quiniela", robots: { index: false } };
-
-function Block({ icon, title, description, plan, children }: { icon: React.ReactNode; title: string; description?: string; plan?: string; children: React.ReactNode }) {
-  return (
-    <section className="relative grid min-w-0 gap-4 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-6">
-      <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[var(--color-arena)]/30 bg-[var(--color-arena)]/10 text-[var(--color-arena)]">{icon}</span>
-        <div className="min-w-0 flex-1">
-          <h2 className="flex items-center gap-2 font-display text-2xl tracking-tight">
-            {title}
-            {plan && <span className="rounded-full border border-[var(--color-arena)]/40 px-2 py-0.5 font-mono text-[0.55rem] uppercase tracking-[0.2em] text-[var(--color-arena)]">{plan}</span>}
-          </h2>
-          {description && <p className="font-editorial text-sm italic text-[var(--color-muted-foreground)]">{description}</p>}
-        </div>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Locked({ poolId, feature }: { poolId: number; feature: Feature }) {
-  const plan = feature === "branding" ? "Pase 100" : "Pase 50";
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-[var(--color-border)] p-4">
-      <p className="flex items-center gap-2 text-sm text-[var(--color-muted-foreground)]">
-        <Lock className="size-4" /> Disponible desde el {plan}.
-      </p>
-      <Button asChild size="sm">
-        <Link href={`/quinielas/${poolId}/plan`}>Ampliar</Link>
-      </Button>
-    </div>
-  );
-}
 
 /** Maqueta de la cabecera de la app con el logo, en tema oscuro y claro. */
 function BrandMock({ dark, light }: { dark: string | null; light: string | null }) {
@@ -62,7 +30,7 @@ function BrandMock({ dark, light }: { dark: string | null; light: string | null 
         )}
         <span className="ml-auto size-6 rounded-full bg-current opacity-15" />
       </div>
-      <span className="font-mono text-[0.55rem] uppercase tracking-[0.24em] opacity-60">{theme === "dark" ? "Tema oscuro" : "Tema claro"}</span>
+      <span className="text-xs opacity-60">{theme === "dark" ? "Tema oscuro" : "Tema claro"}</span>
     </div>
   );
   return (
@@ -82,97 +50,119 @@ export default async function AjustesPage({ params }: { params: Promise<{ poolId
   const [members, departments] = await Promise.all([poolMembersForAdmin(pool.id), departmentsOf(pool.id)]);
   const id = pool.id;
   const depts = canUse(tier, "departments");
+  const announce = canUse(tier, "announcement");
+  const brand = canUse(tier, "branding");
+  const csv = canUse(tier, "csv_export");
+  // Lo que aún no incluye el plan, junto y una sola vez.
+  const locked = [
+    !announce && "Un anuncio fijado arriba de todas las pantallas",
+    !depts && "Departamentos con su propio ranking",
+    !csv && "Descargar el ranking en CSV",
+    !brand && "El logo de tu empresa en la app (Pase 100)",
+  ].filter((x): x is string => !!x);
 
   return (
-    <div className="grid gap-6">
-      <PageHeader title="Ajustes" description="Personaliza tu quiniela y gestiona a sus participantes." />
+    <div className="grid grid-cols-1 gap-12">
+      <PageHeader title="Ajustes" />
 
-      <Block icon={<PenLine className="size-5" />} title="Nombre">
-        <SettingsForm action={renameAction} poolId={id} submit="Guardar" inline>
-          <Input name="name" defaultValue={pool.name} minLength={3} maxLength={60} required className="h-11 max-w-sm flex-1" />
+      <Section title="Nombre">
+        <SettingsForm action={renameAction} poolId={id} submit="Guardar" className="flex-nowrap">
+          <Input key={pool.name} name="name" defaultValue={pool.name} minLength={3} maxLength={60} required aria-label="Nombre de la quiniela" className="min-w-0 max-w-md flex-1" />
         </SettingsForm>
-      </Block>
+      </Section>
 
-      <Block icon={<Megaphone className="size-5" />} title="Anuncio fijado" plan="Pase 50" description="Aparece arriba en todas las pantallas de la quiniela.">
-        {canUse(tier, "announcement") ? <AnnouncementEditor poolId={id} poolName={pool.name} current={pool.announcement ?? ""} /> : <Locked poolId={id} feature="announcement" />}
-      </Block>
+      {announce && (
+        <Section title="Anuncio fijado">
+          <AnnouncementEditor poolId={id} poolName={pool.name} current={pool.announcement ?? ""} />
+        </Section>
+      )}
 
-      <Block icon={<ImageIcon className="size-5" />} title="Tu marca" plan="Pase 100" description="Tu logo sustituye al de QuiniFut para los miembros. PNG, JPG o WebP, máx. 1 MB; mejor horizontal y con fondo transparente.">
-        {canUse(tier, "branding") ? (
-          <div className="grid gap-4">
-            <BrandMock dark={pool.brandLogoUrl} light={pool.brandLogoLightUrl} />
-            <div className="grid gap-3 sm:grid-cols-2">
-              {(["dark", "light"] as const).map((v) => {
-                const current = v === "dark" ? pool.brandLogoUrl : pool.brandLogoLightUrl;
-                return (
-                  <div key={v} className="grid gap-2 rounded-xl border border-[var(--color-border)] p-3">
-                    <p className="font-mono text-[0.58rem] uppercase tracking-[0.24em] text-[var(--color-muted-foreground)]">{v === "dark" ? "Logo principal (tema oscuro)" : "Variante para tema claro (opcional)"}</p>
-                    <SettingsForm action={brandLogoAction} poolId={id} submit="Subir" inline>
+      {brand && (
+        <Section title="Tu marca">
+          <p className="max-w-xl text-pretty text-[var(--color-muted-foreground)]">Tu logo sustituye al de QuiniFut para los miembros. PNG, JPG o WebP de hasta 1 MB; mejor horizontal y con fondo transparente.</p>
+          <BrandMock dark={pool.brandLogoUrl} light={pool.brandLogoLightUrl} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            {(["dark", "light"] as const).map((v) => {
+              const current = v === "dark" ? pool.brandLogoUrl : pool.brandLogoLightUrl;
+              return (
+                <div key={v} className="flex flex-wrap items-center gap-2">
+                  <SettingsForm action={brandLogoAction} poolId={id} submit="Subir" autoSubmit>
+                    <input type="hidden" name="variant" value={v} />
+                    <label className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--color-surface-2)] px-4 text-sm font-semibold focus-within:ring-2 focus-within:ring-[var(--color-arena)] hover:bg-[var(--color-surface-3)]">
+                      <Upload className="size-4" /> {v === "dark" ? "Logo principal" : "Logo para tema claro"}
+                      <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" required className="sr-only" />
+                    </label>
+                  </SettingsForm>
+                  {current && (
+                    <SettingsForm action={brandLogoAction} poolId={id} submit="Quitar" variant="ghost">
                       <input type="hidden" name="variant" value={v} />
-                      <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" required className="min-w-0 flex-1 text-xs" />
+                      <input type="hidden" name="remove" value="1" />
                     </SettingsForm>
-                    {current && (
-                      <SettingsForm action={brandLogoAction} poolId={id} submit="Quitar" variant="outline" inline>
-                        <input type="hidden" name="variant" value={v} />
-                        <input type="hidden" name="remove" value="1" />
-                      </SettingsForm>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
-        ) : (
-          <Locked poolId={id} feature="branding" />
-        )}
-      </Block>
+        </Section>
+      )}
 
-      <Block icon={<Building2 className="size-5" />} title="Departamentos" plan="Pase 50" description="Ranking por áreas con la media de puntos de cada una.">
-        {depts ? (
+      {depts && (
+        <Section title="Departamentos">
+          <p className="max-w-xl text-pretty text-[var(--color-muted-foreground)]">Compiten entre sí con el promedio de puntos de su gente.</p>
+          {departments.length > 0 && (
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {departments.map((d) => (
+                <li key={d.id} className="flex items-center gap-3 rounded-2xl bg-[var(--color-surface)] py-2 pl-4 pr-2">
+                  <span aria-hidden className="grid size-9 place-items-center rounded-lg text-xl" style={{ background: d.color ? `color-mix(in oklch, ${d.color} 35%, transparent)` : "var(--color-surface-2)" }}>
+                    {d.emoji}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{d.name}</span>
+                  <SettingsForm action={deleteDepartmentAction} poolId={id} submit="Borrar" variant="ghost" confirm="¿Borrar?">
+                    <input type="hidden" name="departmentId" value={d.id} />
+                  </SettingsForm>
+                </li>
+              ))}
+            </ul>
+          )}
+          <SettingsForm action={addDepartmentAction} poolId={id} submit="Añadir">
+            <Input name="emoji" placeholder="🚀" maxLength={8} className="w-16 px-0 text-center text-xl" aria-label="Emoji" />
+            <Input name="name" placeholder="Marketing, Ventas…" maxLength={40} required aria-label="Nombre del departamento" className="min-w-40 flex-1 sm:max-w-xs" />
+            <input type="color" name="color" defaultValue="#e5484d" aria-label="Color" className="h-12 w-14 cursor-pointer rounded-xl border border-[var(--color-border-strong)] bg-transparent p-1.5" />
+          </SettingsForm>
+        </Section>
+      )}
+
+      {locked.length > 0 && (
+        <section className="grid gap-5 rounded-3xl bg-[var(--color-surface)] p-6 sm:grid-cols-[1fr_auto] sm:items-end sm:p-8">
           <div className="grid gap-3">
-            {departments.length > 0 && (
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {departments.map((d) => (
-                  <li key={d.id} className="flex items-center gap-3 rounded-xl border p-3" style={{ borderColor: d.color ? `color-mix(in oklch, ${d.color} 50%, transparent)` : undefined }}>
-                    <span className="text-2xl" aria-hidden>
-                      {d.emoji ?? "🏢"}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
-                    <SettingsForm action={deleteDepartmentAction} poolId={id} submit="Borrar" variant="outline" inline>
-                      <input type="hidden" name="departmentId" value={d.id} />
-                    </SettingsForm>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <SettingsForm action={addDepartmentAction} poolId={id} submit="Añadir" inline>
-              <Input name="emoji" placeholder="🚀" maxLength={8} className="h-11 w-16 text-center text-xl" aria-label="Emoji" />
-              <Input name="name" placeholder="Marketing, Ventas…" maxLength={40} required className="h-11 min-w-0 flex-1" />
-              <input type="color" name="color" defaultValue="#e5484d" aria-label="Color" className="h-11 w-12 cursor-pointer rounded-md border border-[var(--color-border)] bg-transparent p-1" />
-            </SettingsForm>
+            <h2 className="font-display text-3xl">Más para tu grupo</h2>
+            <ul className="grid gap-1.5 text-[var(--color-muted-foreground)]">
+              {locked.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
           </div>
-        ) : (
-          <Locked poolId={id} feature="departments" />
-        )}
-      </Block>
+          <Button asChild size="lg">
+            <Link href={`/quinielas/${id}/plan`}>Ampliar la quiniela</Link>
+          </Button>
+        </section>
+      )}
 
-      <Block icon={<Users className="size-5" />} title={`Participantes (${members.length})`}>
-        <ul className="divide-y divide-[var(--color-border)] overflow-hidden rounded-xl border border-[var(--color-border)]">
-          {members.map((m) => (
-            <li key={m.userId} className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-sm">
-              <Avatar className="size-8 border border-[var(--color-border)]">
-                {m.avatarUrl ? <AvatarImage src={m.avatarUrl} alt="" /> : null}
-                <AvatarFallback className="text-[0.6rem]">{initials(m.nickname ?? m.email)}</AvatarFallback>
-              </Avatar>
-              <span className="min-w-28 flex-1 truncate">
-                {m.nickname ?? m.email.split("@")[0]}
-                {m.role !== "member" && <span className="ml-2 font-mono text-[0.55rem] uppercase tracking-[0.2em] text-[var(--color-arena)]">{m.role === "owner" ? "dueño" : "admin"}</span>}
-              </span>
-              <span className="flex flex-wrap items-center gap-2">
+      <Section title={members.length === 1 ? "1 participante" : `${members.length} participantes`}>
+        <ul className="divide-y divide-[var(--color-border)]">
+          {members.map((m) => {
+            const name = m.nickname ?? "Sin apodo";
+            return (
+              <li key={m.userId} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+                <Face row={{ name, avatarUrl: m.avatarUrl }} className="size-10 text-sm" />
+                <span className="min-w-32 flex-1">
+                  <span className="block truncate font-semibold">{name}</span>
+                  {m.role !== "member" && <span className="block text-sm text-[var(--color-muted-foreground)]">{m.role === "owner" ? "Creó la quiniela" : "Administra"}</span>}
+                </span>
                 {depts && departments.length > 0 && (
-                  <SettingsForm action={assignDepartmentAction} poolId={id} submit="Asignar" variant="outline" inline>
+                  <SettingsForm action={assignDepartmentAction} poolId={id} submit="Asignar" autoSubmit>
                     <input type="hidden" name="memberId" value={m.userId} />
-                    <select name="departmentId" defaultValue={m.departmentId ?? ""} className="h-8 rounded-md border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-2 text-xs">
+                    <select key={m.departmentId ?? 0} name="departmentId" defaultValue={m.departmentId ?? ""} aria-label={`Departamento de ${name}`} className="h-11 max-w-44 rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-surface-2)] px-3 text-sm">
                       <option value="">Sin departamento</option>
                       {departments.map((d) => (
                         <option key={d.id} value={d.id}>
@@ -184,27 +174,22 @@ export default async function AjustesPage({ params }: { params: Promise<{ poolId
                   </SettingsForm>
                 )}
                 {m.role !== "owner" && (
-                  <SettingsForm action={removeMemberAction} poolId={id} submit="Expulsar" variant="outline" inline>
+                  <SettingsForm action={removeMemberAction} poolId={id} submit="Expulsar" variant="ghost" confirm="¿Expulsar?">
                     <input type="hidden" name="memberId" value={m.userId} />
                   </SettingsForm>
                 )}
-              </span>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
-      </Block>
-
-      <Block icon={<Download className="size-5" />} title="Exportar ranking" plan="Pase 50">
-        {canUse(tier, "csv_export") ? (
-          <Button asChild variant="outline" className="justify-self-start">
+        {csv && (
+          <Button asChild variant="secondary" className="justify-self-start">
             <a href={`/api/v2/pools/${id}/ranking.csv`}>
-              <Download className="size-4" /> Descargar CSV
+              <Download /> Descargar ranking (CSV)
             </a>
           </Button>
-        ) : (
-          <Locked poolId={id} feature="csv_export" />
         )}
-      </Block>
+      </Section>
     </div>
   );
 }

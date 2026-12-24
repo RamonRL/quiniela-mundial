@@ -9,7 +9,7 @@ export function Section({ title, href, more = "Ver todo", children, className, i
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-3xl">{title}</h2>
         {href && (
-          <Link href={href} className="press -mr-2 flex h-11 items-center gap-0.5 px-2 text-sm font-semibold text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]">
+          <Link href={href} className="press -mr-2 flex h-11 shrink-0 items-center whitespace-nowrap gap-0.5 px-2 text-sm font-semibold text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]">
             {more} <ChevronRight className="size-4" />
           </Link>
         )}

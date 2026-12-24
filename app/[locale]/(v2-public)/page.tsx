@@ -11,9 +11,8 @@ export const metadata = {
 export default function Home() {
   return (
     <Landing
-      eyebrow="Gratis y sin apuestas"
       title="La quiniela de la Liga MX con tus amigos"
-      subtitle="Crea tu quiniela en un minuto, invita a tu grupo y sigue el ranking en vivo durante cada jornada."
+      subtitle="Pronostica cada partido, invita a tu grupo y mira cómo se mueve el ranking con cada gol. Gratis y sin apuestas."
     />
   );
 }

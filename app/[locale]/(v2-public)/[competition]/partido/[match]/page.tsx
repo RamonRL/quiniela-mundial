@@ -1,11 +1,16 @@
-import { AdSlot } from "@/components/v2/ad-slot";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { BRAND } from "@/lib/brand";
+import { ArrowRight, ChevronLeft } from "lucide-react";
+import { AdSlot } from "@/components/v2/ad-slot";
+import { Crest } from "@/components/v2/crest";
 import { MatchScoreboard } from "@/components/v2/match-scoreboard";
-import { CreateCta, MatchRow } from "@/components/v2/public-ui";
-import { getCompetition, matchPath, publicMatch, seasonSchedule } from "@/lib/v2/public";
+import { CreateCta, FormStrip, MatchCard } from "@/components/v2/public-ui";
+import { Section } from "@/components/v2/section";
+import { Button } from "@/components/ui/button";
+import { BRAND } from "@/lib/brand";
+import { getCompetition, matchPath, previousSeason, publicMatch, regularStandings, seasonSchedule } from "@/lib/v2/public";
+import { teamForm } from "@/lib/v2/season-stats";
 
 export const revalidate = 300;
 
@@ -43,7 +48,6 @@ export default async function PartidoPage({ params }: Props) {
   const { comp, m, path } = d;
   if (`/${comp.slug}/partido/${d.slug}` !== path) permanentRedirect(path);
 
-  const fmt = new Intl.DateTimeFormat("es-MX", { timeZone: comp.defaultTz, dateStyle: "full", timeStyle: "short" });
   const ld = {
     "@context": "https://schema.org",
     "@type": "SportsEvent",
@@ -57,55 +61,109 @@ export default async function PartidoPage({ params }: Props) {
     ...(m.away && { awayTeam: { "@type": "SportsTeam", name: m.away } }),
   };
 
-  const round = (await seasonSchedule(m.seasonId)).filter((x) => x.roundSlug === m.roundSlug && x.id !== m.id);
-  const short = new Intl.DateTimeFormat("es-MX", { timeZone: comp.defaultTz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const status = { scheduled: "Por jugarse", live: "En vivo", finished: "Finalizado", postponed: "Aplazado", cancelled: "Cancelado" }[m.status];
+  // Contexto para pronosticar: cómo llega cada uno, contando el torneo anterior.
+  const previous = await previousSeason(comp.id);
+  const [schedule, before, table] = await Promise.all([
+    seasonSchedule(m.seasonId),
+    previous && previous.id !== m.seasonId ? seasonSchedule(previous.id) : [],
+    regularStandings(m.seasonId),
+  ]);
+  const history = [...before, ...schedule].filter((x) => x.id !== m.id && x.kickoffAt < m.kickoffAt);
+  const form = teamForm(history);
+  const duels = history.filter((x) => x.status === "finished" && [x.home, x.away].includes(m.home) && [x.home, x.away].includes(m.away)).reverse();
+  const round = schedule.filter((x) => x.roundSlug === m.roundSlug && x.id !== m.id);
+  const sides = [
+    { name: m.home, crest: m.homeCrest, color: m.homeColor },
+    { name: m.away, crest: m.awayCrest, color: m.awayColor },
+  ];
+  const known = sides.filter((t) => t.name && form.get(t.name)?.length);
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      <Link href={`/${comp.slug}/jornada/${m.roundSlug}`} className="font-mono text-[0.62rem] uppercase tracking-[0.2em] text-[var(--color-muted-foreground)] hover:text-[var(--color-arena)]">
-        ← {m.roundName} · {comp.name} {m.seasonName}
-      </Link>
-      <h1 className="sr-only">
-        {m.home ?? "Por definir"} vs {m.away ?? "Por definir"}
-      </h1>
-      <MatchScoreboard
-        match={{
-          id: m.id,
-          kickoffAt: m.kickoffAt.toISOString(),
-          status: m.status,
-          minute: m.minute,
-          score: m.homeScore != null && m.awayScore != null ? { home: m.homeScore, away: m.awayScore } : null,
-          pens: m.homePens != null && m.awayPens != null ? { home: m.homePens, away: m.awayPens } : null,
-        }}
-        home={{ name: m.home, crest: m.homeCrest, color: m.homeColor }}
-        away={{ name: m.away, crest: m.awayCrest, color: m.awayColor }}
-        label={`${m.roundName}${m.leg ? ` · ${m.leg === 1 ? "Ida" : "Vuelta"}` : ""}`}
-        liveUrl={process.env.NEXT_PUBLIC_DATA_BASE_URL ? `${process.env.NEXT_PUBLIC_DATA_BASE_URL}/v1/${comp.slug}/${m.seasonSlug}/live.json` : null}
-      />
-      <AdSlot placement="match-top" />
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {[
-          ["Fecha", fmt.format(m.kickoffAt)],
-          ["Estado", status],
-          ["Torneo", `${comp.name} ${m.seasonName}`],
-        ].map(([k, v]) => (
-          <div key={k} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 last:col-span-2 sm:last:col-span-1">
-            <dt className="font-mono text-[0.58rem] uppercase tracking-[0.24em] text-[var(--color-muted-foreground)]">{k}</dt>
-            <dd className="text-sm first-letter:uppercase">{v}</dd>
+      <div className="grid gap-3">
+        <Link href={`/${comp.slug}/jornada/${m.roundSlug}`} className="press -ml-2 flex h-11 items-center gap-1 justify-self-start px-2 text-sm font-semibold text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]">
+          <ChevronLeft className="size-4" /> {m.roundName}, {m.seasonName}
+        </Link>
+        <h1 className="sr-only">
+          {m.home ?? "Por definir"} vs {m.away ?? "Por definir"}
+        </h1>
+        <MatchScoreboard
+          match={{
+            id: m.id,
+            kickoffAt: m.kickoffAt.toISOString(),
+            status: m.status,
+            minute: m.minute,
+            score: m.homeScore != null && m.awayScore != null ? { home: m.homeScore, away: m.awayScore } : null,
+            pens: m.homePens != null && m.awayPens != null ? { home: m.homePens, away: m.awayPens } : null,
+          }}
+          home={sides[0]}
+          away={sides[1]}
+          tz={comp.defaultTz}
+          label={`${m.roundName}${m.leg ? `, ${m.leg === 1 ? "ida" : "vuelta"}` : ""}`}
+          liveUrl={process.env.NEXT_PUBLIC_DATA_BASE_URL ? `${process.env.NEXT_PUBLIC_DATA_BASE_URL}/v1/${comp.slug}/${m.seasonSlug}/live.json` : null}
+        />
+        {m.status === "scheduled" && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-1 pt-2">
+            <p className="text-[var(--color-muted-foreground)]">¿Cómo queda? Ponlo en tu quiniela antes de que empiece.</p>
+            <Button asChild size="lg">
+              <Link href="/quinielas">Pronosticar <ArrowRight /></Link>
+            </Button>
           </div>
-        ))}
-      </dl>
-      {round.length > 0 && (
-        <section className="grid gap-2">
-          <h2 className="font-mono text-[0.62rem] uppercase tracking-[0.28em] text-[var(--color-muted-foreground)]">Más partidos de la {m.roundName.toLowerCase()}</h2>
-          <div className="divide-y divide-[var(--color-border)] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-            {round.map((x) => (
-              <MatchRow key={x.id} m={x} compSlug={comp.slug} fmt={short} />
+        )}
+      </div>
+      <AdSlot placement="match-top" />
+
+      {known.length > 0 && (
+        <Section title="Cómo llegan">
+          <div className="grid gap-8 md:grid-cols-2">
+            {known.map((t) => {
+              const games = form.get(t.name!)!;
+              const row = table.find((r) => r.name === t.name && r.played > 0);
+              return (
+                <div key={t.name} className="grid content-start gap-3">
+                  <div className="flex items-center gap-3">
+                    <Crest name={t.name} crestPath={t.crest} color={t.color} size={44} />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate font-display text-2xl">{t.name}</h3>
+                      {row && <p className="text-sm text-[var(--color-muted-foreground)]">{row.position}º con {row.points} puntos</p>}
+                    </div>
+                    <FormStrip games={games} />
+                  </div>
+                  <ol className="divide-y divide-[var(--color-border)]">
+                    {[...games].reverse().map((g) => (
+                      <li key={g.id} className="flex items-center gap-3 py-2.5 text-sm">
+                        <span className="w-12 text-[var(--color-muted-foreground)]">{g.home ? "Local" : "Visita"}</span>
+                        <span className="min-w-0 flex-1 truncate">contra {g.opponent}</span>
+                        <span className="font-display text-xl tabular">{g.own}-{g.rival}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              );
+            })}
+          </div>
+        </Section>
+      )}
+
+      {duels.length > 0 && (
+        <Section title="Las últimas veces">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {duels.slice(0, 3).map((x) => (
+              <MatchCard key={x.id} m={x} compSlug={comp.slug} tz={comp.defaultTz} />
             ))}
           </div>
-        </section>
+        </Section>
+      )}
+
+      {round.length > 0 && (
+        <Section title={`También en la ${m.roundName.toLowerCase()}`} href={`/${comp.slug}/jornada/${m.roundSlug}`} more="Ver jornada">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {round.map((x) => (
+              <MatchCard key={x.id} m={x} compSlug={comp.slug} tz={comp.defaultTz} />
+            ))}
+          </div>
+        </Section>
       )}
       <AdSlot placement="match-bottom" />
       <CreateCta />

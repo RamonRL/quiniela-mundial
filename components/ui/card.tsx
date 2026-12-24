@@ -43,7 +43,7 @@ export const CardDescription = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "font-editorial text-sm italic leading-relaxed text-[var(--color-muted-foreground)]",
+      "text-sm leading-relaxed text-[var(--color-muted-foreground)]",
       className,
     )}
     {...props}

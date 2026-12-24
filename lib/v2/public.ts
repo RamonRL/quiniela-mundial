@@ -15,8 +15,7 @@ export const getCompetition = cache(async (slug: string) => {
   return c ?? null;
 });
 
-/** Temporada vigente: la más reciente con partidos sin terminar; si no, la última jugada. */
-export const currentSeason = cache(async (competitionId: number) => {
+const seasonsWithMatches = cache(async (competitionId: number) => {
   const list = await db
     .select({
       id: seasons.id,
@@ -31,9 +30,21 @@ export const currentSeason = cache(async (competitionId: number) => {
     .where(eq(seasons.competitionId, competitionId))
     .groupBy(seasons.id)
     .orderBy(desc(seasons.id));
-  const withMatches = list.filter((s) => s.total > 0);
-  return withMatches.find((s) => s.pending > 0) ?? withMatches[0] ?? null;
+  return list.filter((s) => s.total > 0);
 });
+
+/** Temporada vigente: la más reciente con partidos sin terminar; si no, la última jugada. */
+export async function currentSeason(competitionId: number) {
+  const list = await seasonsWithMatches(competitionId);
+  return list.find((s) => s.pending > 0) ?? list[0] ?? null;
+}
+
+/** El torneo anterior al vigente: lo que se enseña mientras el nuevo no tiene datos. */
+export async function previousSeason(competitionId: number) {
+  const list = await seasonsWithMatches(competitionId);
+  const current = await currentSeason(competitionId);
+  return list[list.findIndex((s) => s.id === current?.id) + 1] ?? null;
+}
 
 const home = alias(teams, "home");
 const away = alias(teams, "away");
@@ -47,6 +58,8 @@ export async function seasonSchedule(seasonId: number) {
       leg: matches.leg,
       homeScore: matches.homeScore,
       awayScore: matches.awayScore,
+      homeScoreEt: matches.homeScoreEt,
+      awayScoreEt: matches.awayScoreEt,
       homePens: matches.homePens,
       awayPens: matches.awayPens,
       home: home.name,

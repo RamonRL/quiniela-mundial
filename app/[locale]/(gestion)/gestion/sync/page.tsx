@@ -19,7 +19,7 @@ export default async function SyncPage() {
                 <span className="min-w-0">
                   <b>{m.home ?? "?"}</b> {m.homeScore ?? "–"}-{m.awayScore ?? "–"} <b>{m.away ?? "?"}</b>
                 </span>
-                <span className="font-mono text-[0.6rem] uppercase tracking-[0.14em] text-[var(--color-muted-foreground)]">
+                <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">
                   {m.round} · {fmt.format(m.kickoffAt)} · {m.status} ·{" "}
                   <span className={m.resultSource === "manual" ? "text-[var(--color-accent)]" : ""}>{m.resultSource === "manual" ? "MANUAL" : `auto ${ago(m.lastSyncedAt)}`}</span>
                 </span>

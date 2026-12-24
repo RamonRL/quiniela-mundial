@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowRight, Check, Lock } from "lucide-react";
 import { SaveStatus } from "@/components/v2/save-status";
+import { Countdown } from "@/components/v2/countdown";
 import { Crest } from "@/components/v2/crest";
 import { GoalStepper } from "@/components/v2/goal-stepper";
 import { useLiveRows } from "@/components/v2/use-live";
@@ -31,25 +32,6 @@ export type HeroMatch = {
 
 const LABEL = { H: "Local", D: "Empate", A: "Visita" } as const;
 const labelOf = (p: Pick | null) => (!p ? null : p.outcome ? LABEL[p.outcome] : `${p.home}-${p.away}`);
-
-/** Cuenta atrás: por segundos solo el último día, que es cuando importa. */
-function Countdown({ to }: { to: string }) {
-  const [now, setNow] = useState(() => Date.now());
-  const left = Date.parse(to) - now;
-  const fast = left < 86_400_000;
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), fast ? 1000 : 30_000);
-    return () => clearInterval(t);
-  }, [fast]);
-  const s = Math.max(0, Math.floor(left / 1000));
-  const two = (n: number) => String(n).padStart(2, "0");
-  const days = Math.floor(s / 86400);
-  return (
-    <span suppressHydrationWarning className={cn("font-display text-2xl tabular", left < 3_600_000 && "text-[var(--color-arena)]")}>
-      {fast ? `${two(Math.floor(s / 3600))}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}` : days === 1 ? "1 día" : `${days} días`}
-    </span>
-  );
-}
 
 /**
  * Lo primero de la quiniela: el partido que toca, en grande, y se pronostica

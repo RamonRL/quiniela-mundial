@@ -24,7 +24,6 @@ import {
 import { BrandWordmark } from "@/components/brand/brand-wordmark";
 import { LeagueAnnouncementBar } from "@/components/shell/league-announcement-bar";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,8 +33,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Face } from "@/components/v2/ranking";
 import { BRAND } from "@/lib/brand";
-import { cn, initials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 export type ShellPool = {
   id: number;
@@ -257,10 +257,7 @@ function UserMenu({ user }: { user: ShellUser }) {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger className="group flex items-center gap-2 rounded-full p-1 outline-none transition focus-visible:ring-2 focus-visible:ring-[var(--color-arena)]">
-        <Avatar className="size-9 ring-2 ring-transparent transition group-hover:ring-[var(--color-arena)]/30">
-          {user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt={user.nickname} /> : null}
-          <AvatarFallback>{initials(user.nickname)}</AvatarFallback>
-        </Avatar>
+        <Face row={{ name: user.nickname, avatarUrl: user.avatarUrl }} className="size-9 text-sm" />
         <span className="hidden text-sm font-medium md:block">{user.nickname}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

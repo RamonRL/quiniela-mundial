@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { Countdown } from "@/components/v2/countdown";
 import { Crest } from "@/components/v2/crest";
 import { useLiveRows } from "@/components/v2/use-live";
 import { cn } from "@/lib/utils";
 
 type Team = { name: string | null; crest: string | null; color: string | null };
+const ENDED: Record<string, string> = { finished: "Final", postponed: "Aplazado", cancelled: "Cancelado" };
 
 /** Marcador de la ficha pública: cuenta atrás → en vivo (live.json) → final. */
 export function MatchScoreboard({
@@ -14,69 +16,58 @@ export function MatchScoreboard({
   away,
   liveUrl,
   label,
+  tz,
 }: {
   match: { id: number; kickoffAt: string; status: string; minute: number | null; score: { home: number; away: number } | null; pens: { home: number; away: number } | null };
   home: Team;
   away: Team;
   liveUrl: string | null;
   label: string;
+  tz: string;
 }) {
   const initial = useMemo(() => [match], [match]);
   const [m] = useLiveRows(initial, liveUrl);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (m.status !== "scheduled") return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [m.status]);
-  const ms = Math.max(0, new Date(m.kickoffAt).getTime() - now);
-  const d = Math.floor(ms / 86_400_000);
-  const h = Math.floor((ms % 86_400_000) / 3_600_000);
-  const min = Math.floor((ms % 3_600_000) / 60_000);
-  const sec = Math.floor((ms % 60_000) / 1000);
   const live = m.status === "live";
+  const when = new Intl.DateTimeFormat("es-MX", { timeZone: tz, weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(m.kickoffAt));
+  const score = m.score && (live || m.status === "finished") ? `${m.score.home}-${m.score.away}` : live ? "0-0" : null;
 
-  const Side = ({ t }: { t: Team }) => (
-    <div className="grid min-w-0 justify-items-center gap-3 text-center">
-      <Crest name={t.name} crestPath={t.crest} color={t.color} size={96} />
-      <span className="line-clamp-2 font-display text-xl !leading-[1.1] tracking-tight sm:text-3xl">{t.name ?? "Por definir"}</span>
+  const side = (t: Team) => (
+    <div className="grid min-w-0 justify-items-center gap-3 text-center sm:gap-5">
+      <Crest name={t.name} crestPath={t.crest} color={t.color} size={128} priority className="size-24! drop-shadow-xl sm:size-40!" />
+      <span className="grid min-h-[2em] place-items-center text-balance break-words font-display text-2xl sm:min-h-0 sm:text-5xl">{t.name ?? "Por definir"}</span>
     </div>
   );
 
   return (
-    <section className={cn("relative overflow-hidden rounded-2xl border bg-[var(--color-surface)] p-5 sm:p-8", live ? "border-[var(--color-arena)]/60 shadow-[var(--shadow-arena)]" : "border-[var(--color-border)]")}>
-      <div aria-hidden className={cn("spotlight pointer-events-none absolute inset-0", live ? "opacity-100" : "opacity-60")} />
-      <div aria-hidden className="pitch-grid pointer-events-none absolute inset-0 opacity-[0.06]" />
-      <p className="relative mb-5 text-center font-mono text-[0.62rem] uppercase tracking-[0.28em] text-[var(--color-muted-foreground)]">{label}</p>
-      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <Side t={home} />
-        <div className="grid justify-items-center gap-1">
-          {m.status === "scheduled" ? (
+    <section
+      key={live ? score : "fijo"}
+      className={cn("plate relative grid gap-6 overflow-hidden rounded-3xl p-5 sm:gap-8 sm:p-10", live && "ring-2 ring-[var(--color-arena)]", live && score !== "0-0" && "goal-flash")}
+      style={{ "--h": home.color, "--a": away.color, "--plate": "66%" } as React.CSSProperties}
+    >
+      <p className="text-center text-sm sm:text-base">
+        <span className="block font-semibold">{label}</span>
+        <span className="block text-[var(--color-foreground)]/75 first-letter:uppercase">{when}</span>
+      </p>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2 sm:gap-8">
+        {side(home)}
+        <div className="grid h-24 min-w-16 content-center justify-items-center gap-1 text-center text-sm sm:h-40 sm:text-base">
+          {score ? (
+            <span className={cn("whitespace-nowrap font-display text-6xl tabular sm:text-9xl", live && "pop")}>{score}</span>
+          ) : m.status === "scheduled" ? (
             <>
-              <span suppressHydrationWarning className="font-display text-4xl leading-none tabular text-[var(--color-arena)] glow-arena sm:text-6xl">
-                {d > 0 ? `${d}d ${h}h` : `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}`}
-              </span>
-              <span className="font-mono text-[0.58rem] uppercase tracking-[0.24em] text-[var(--color-muted-foreground)]">Para el inicio</span>
+              <span>Empieza en</span>
+              <Countdown to={m.kickoffAt} className="whitespace-nowrap sm:text-5xl" />
             </>
-          ) : (
-            <>
-              <span className={cn("font-display text-6xl leading-none tabular sm:text-8xl", live && "text-[var(--color-arena)] glow-arena")}>
-                {m.score?.home ?? 0}-{m.score?.away ?? 0}
-              </span>
-              <span className={cn("flex items-center gap-1.5 font-mono text-[0.62rem] uppercase tracking-[0.24em]", live ? "text-[var(--color-arena)]" : "text-[var(--color-muted-foreground)]")}>
-                {live && (
-                  <span className="relative flex size-2">
-                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-[var(--color-arena)] opacity-75" />
-                    <span className="relative inline-flex size-2 rounded-full bg-[var(--color-arena)]" />
-                  </span>
-                )}
-                {live ? `En vivo ${m.minute ? `${m.minute}'` : ""}` : m.status === "finished" ? "Final" : m.status === "postponed" ? "Aplazado" : "Cancelado"}
-              </span>
-              {match.pens && <span className="font-mono text-xs text-[var(--color-muted-foreground)]">Penales {match.pens.home}-{match.pens.away}</span>}
-            </>
+          ) : null}
+          {live && (
+            <span className="flex items-center gap-2 font-semibold">
+              <span className="size-2.5 animate-pulse rounded-full bg-[var(--color-arena)]" /> {m.minute ? `${m.minute}'` : "En vivo"}
+            </span>
           )}
+          {ENDED[m.status] && <span className="font-semibold">{ENDED[m.status]}</span>}
+          {match.pens && <span>Penales {match.pens.home}-{match.pens.away}</span>}
         </div>
-        <Side t={away} />
+        {side(away)}
       </div>
     </section>
   );

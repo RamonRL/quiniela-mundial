@@ -1,42 +1,55 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SessionFlag } from "@/components/v2/session-flag";
 import { Wordmark } from "@/components/v2/shell";
 import { BRAND } from "@/lib/brand";
 import { LEGAL_LINKS } from "@/lib/legal";
 
-/** Layout de páginas públicas v2: sin cookies ni sesión, para servirlas desde caché. */
+const NAV = [
+  { href: "/liga-mx/calendario", label: "Calendario" },
+  { href: "/liga-mx/tabla", label: "Tabla" },
+  { href: "/liga-mx/liguilla", label: "Liguilla" },
+  { href: "/liga-mx/estadisticas", label: "Estadísticas" },
+];
+const link = "press flex h-11 items-center rounded-xl px-3 text-sm font-semibold text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]";
+
+/** Layout de páginas públicas v2: sin leer sesión en servidor, para servirlas desde caché. */
 export default function PublicV2Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--color-bg)] text-[var(--color-foreground)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[color-mix(in_oklch,var(--color-bg)_88%,transparent)] backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-5xl items-center gap-4 px-4">
-          <Link href="/" className="shrink-0">
+      <SessionFlag />
+      <header className="app-header sticky top-0 z-30 border-b border-transparent bg-[var(--color-bg)]/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
+          <Link href="/" className="mr-2 shrink-0" aria-label={`${BRAND.name}, inicio`}>
             <Wordmark priority className="h-8" />
           </Link>
-          <nav className="hidden items-center gap-5 font-mono text-[0.62rem] uppercase tracking-[0.2em] text-[var(--color-muted-foreground)] sm:flex">
-            <Link href="/liga-mx/calendario" className="hover:text-[var(--color-foreground)]">Calendario</Link>
-            <Link href="/liga-mx/tabla" className="hover:text-[var(--color-foreground)]">Tabla</Link>
-            <Link href="/liga-mx/liguilla" className="hover:text-[var(--color-foreground)]">Liguilla</Link>
+          <nav aria-label="Liga MX" className="hidden items-center md:flex">
+            {NAV.map((n) => (
+              <Link key={n.href} href={n.href} className={link}>{n.label}</Link>
+            ))}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <Link href="/login" className="hidden font-mono text-[0.62rem] uppercase tracking-[0.2em] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] sm:block">
-              Entrar
-            </Link>
-            <Button asChild size="sm">
-              <Link href="/quinielas">Crea tu quiniela gratis</Link>
+          <div className="ml-auto flex items-center gap-1 in-data-[in]:hidden">
+            <Link href="/login" className={link}>Entrar</Link>
+            <Button asChild className="hidden sm:inline-flex">
+              <Link href="/quinielas/nueva">Crear quiniela</Link>
             </Button>
           </div>
+          <Button asChild variant="secondary" className="ml-auto hidden in-data-[in]:inline-flex">
+            <Link href="/quinielas"><ArrowLeft /> Mis quinielas</Link>
+          </Button>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
-      <footer className="border-t border-[var(--color-border)] px-4 py-5 text-center text-xs text-[var(--color-muted-foreground)]">
-        <p>{BRAND.disclaimer}</p>
-        <nav className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1">
-          {LEGAL_LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="hover:underline">{l.label}</Link>
-          ))}
-          <Link href="/faq" className="hover:underline">Preguntas frecuentes</Link>
-        </nav>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-6 sm:pt-10">{children}</main>
+      <footer className="border-t border-[var(--color-border)] px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-8 text-sm text-[var(--color-muted-foreground)]">
+        <div className="mx-auto grid max-w-6xl gap-5">
+          <nav aria-label="Pie de página" className="-ml-2 flex flex-wrap gap-x-2">
+            {[...NAV.map((n) => ({ ...n })), { href: "/faq", label: "Preguntas frecuentes" }, ...LEGAL_LINKS].map((l) => (
+              <Link key={l.href} href={l.href} className="flex min-h-11 items-center px-2 hover:text-[var(--color-foreground)] hover:underline">{l.label}</Link>
+            ))}
+          </nav>
+          <p className="max-w-3xl text-pretty">{BRAND.disclaimer}</p>
+        </div>
       </footer>
     </div>
   );

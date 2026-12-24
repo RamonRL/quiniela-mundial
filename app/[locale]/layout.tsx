@@ -2,8 +2,6 @@ import type { Metadata, Viewport } from "next";
 import {
   Big_Shoulders,
   DM_Sans,
-  JetBrains_Mono,
-  Mona_Sans,
 } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -33,28 +31,6 @@ const bigShoulders = Big_Shoulders({
   display: "swap",
 });
 
-// Mona Sans: la grotesque variable de GitHub. Ejes wght + wdth y un
-// dibujo geométrico con terminaciones bien resueltas dan un cuerpo
-// moderno con personalidad técnica. Cargamos el peso 800 además del
-// 700 para tener un ExtraBold que dé contraste real en los `<strong>`
-// del cuerpo de las noticias frente al regular 400.
-const monaSans = Mona_Sans({
-  subsets: ["latin"], // es-MX: á, ñ, ¿, ¡ están en latin; latin-ext duplicaba ficheros
-  // Solo cuerpo editorial (400) y <strong> (800): cada peso extra son 2 ficheros (normal + itálica).
-  weight: ["400", "800"],
-  style: ["normal", "italic"],
-  variable: "--font-editorial-loaded",
-  display: "swap",
-  // Secundaria: no compite con el LCP; se descarga cuando un texto la usa.
-  preload: false,
-});
-
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono-loaded",
-  display: "swap",
-  preload: false,
-});
 
 const appName = BRAND.name;
 
@@ -169,19 +145,8 @@ export default async function RootLayout({
       lang={locale}
       translate="no"
       suppressHydrationWarning
-      className={`${dmSans.variable} ${bigShoulders.variable} ${monaSans.variable} ${jetbrains.variable}`}
+      className={`${dmSans.variable} ${bigShoulders.variable}`}
     >
-      <head>
-        {/* Sin JS, los reveals quedarían ocultos: forzamos visible. */}
-        <noscript>
-          {/* eslint-disable-next-line react/no-danger */}
-          <style
-            dangerouslySetInnerHTML={{
-              __html: ".reveal{opacity:1!important;transform:none!important}",
-            }}
-          />
-        </noscript>
-      </head>
       <body>
         <NextIntlClientProvider>
           <ThemeProvider>

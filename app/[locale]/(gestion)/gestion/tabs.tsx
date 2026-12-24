@@ -27,7 +27,7 @@ export function GestionTabs() {
             key={href}
             href={href}
             className={cn(
-              "whitespace-nowrap rounded-full border px-3 py-1.5 font-mono text-[0.6rem] uppercase tracking-[0.16em] transition",
+              "whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition",
               on ? "border-[var(--color-arena)] bg-[var(--color-arena)] text-white" : "border-[var(--color-border)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]",
             )}
           >

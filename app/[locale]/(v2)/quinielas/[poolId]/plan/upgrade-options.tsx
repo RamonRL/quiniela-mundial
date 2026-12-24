@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { initializePaddle, type Paddle } from "@paddle/paddle-js";
 import { toast } from "sonner";
-import { Check } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Tier } from "@/lib/v2/rules";
@@ -26,6 +26,9 @@ export function UpgradeOptions({
   const router = useRouter();
   const [paddle, setPaddle] = useState<Paddle>();
   const [prices, setPrices] = useState<Record<string, string>>({});
+  // Sin precio que esperar (sin pagos configurados), no se queda "cargando".
+  const [ready, setReady] = useState(!clientToken || !options.some((o) => o.priceId));
+  const [chosen, setChosen] = useState<Tier>("team-50");
   const [pending, start] = useTransition();
   const txnRef = useRef<string | null>(null);
 
@@ -46,14 +49,16 @@ export function UpgradeOptions({
         }
       },
     }).then((p) => {
-      if (!p) return;
+      if (!p) return setReady(true);
       setPaddle(p);
       // Precio en la moneda local del visitante (MXN en México, USD en el resto).
       const items = options.flatMap((o) => (o.priceId ? [{ priceId: o.priceId, quantity: 1 }] : []));
       if (items.length)
-        void p.PricePreview({ items }).then((r) =>
-          setPrices(Object.fromEntries(r.data.details.lineItems.map((l) => [l.price.id, l.formattedTotals.total]))),
-        );
+        void p
+          .PricePreview({ items })
+          .then((r) => setPrices(Object.fromEntries(r.data.details.lineItems.map((l) => [l.price.id, l.formattedTotals.total]))))
+          .catch(() => {})
+          .finally(() => setReady(true));
     });
   }, [clientToken, environment, options, poolId, router]);
 
@@ -66,48 +71,51 @@ export function UpgradeOptions({
     });
   }
 
-  if (!options.length) return <p className="rounded-xl border border-dashed border-[var(--color-border)] p-4 text-sm">Ya tienes el plan más alto. Para más participantes, contáctanos.</p>;
+  const o = options.find((x) => x.tier === chosen) ?? options[0];
+  if (!o) return <p className="rounded-2xl bg-[var(--color-surface)] p-5">Ya tienes el pase más grande.</p>;
+  const price = o.priceId && prices[o.priceId];
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {options.map((o, i) => {
-        const featured = o.tier === "team-50";
-        return (
-          <li
-            key={o.tier}
-            style={{ animationDelay: `${i * 60}ms` }}
+    <div className="grid gap-3">
+      <div role="radiogroup" aria-label="Participantes" className="grid auto-cols-fr grid-flow-col gap-2">
+        {options.map((x) => (
+          <button
+            key={x.tier}
+            type="button"
+            role="radio"
+            aria-checked={x.tier === o.tier}
+            onClick={() => setChosen(x.tier)}
             className={cn(
-              "rise-in relative flex flex-col gap-4 overflow-hidden rounded-2xl border bg-[var(--color-surface)] p-5",
-              featured ? "border-[var(--color-arena)] shadow-[var(--shadow-arena)]" : "border-[var(--color-border)]",
+              "press grid min-h-24 content-center justify-items-center rounded-2xl sm:min-h-32",
+              x.tier === o.tier ? "bg-[var(--color-foreground)] text-[var(--color-bg)]" : "bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)]",
             )}
           >
-            {featured && <div aria-hidden className="halftone pointer-events-none absolute inset-0 opacity-[0.06]" />}
-            {featured && (
-              <span className="absolute right-3 top-3 rounded-full bg-[var(--color-arena)] px-2 py-0.5 font-mono text-[0.55rem] uppercase tracking-[0.2em] text-white">Más elegido</span>
-            )}
-            <div className="relative">
-              <p className="font-mono text-[0.6rem] uppercase tracking-[0.28em] text-[var(--color-muted-foreground)]">{o.name}</p>
-              <p className="font-display text-5xl leading-none tabular">
-                {o.members}
-                <span className="ml-1 text-base text-[var(--color-muted-foreground)]">personas</span>
-              </p>
-            </div>
-            <ul className="relative grid flex-1 content-start gap-1.5 text-sm">
-              {o.features.map((f) => (
-                <li key={f} className="flex items-start gap-2">
-                  <Check className="mt-0.5 size-4 shrink-0 text-[var(--color-arena)]" />
-                  {f}
-                </li>
-              ))}
-            </ul>
-            <div className="relative grid gap-2">
-              <p className={cn("font-display text-3xl tabular", featured && "text-[var(--color-arena)] glow-arena")}>{(o.priceId && prices[o.priceId]) || "…"}</p>
-              <Button onClick={() => buy(o.tier)} disabled={pending || !paddle || !o.priceId} variant={featured ? "default" : "outline"} size="lg">
-                Elegir {o.name}
-              </Button>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+            <span className="font-display text-4xl tabular sm:text-6xl">{x.members}</span>
+            <span className="text-xs sm:text-sm">personas</span>
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-6 rounded-3xl bg-[var(--color-surface)] p-6 sm:grid-cols-[1fr_auto] sm:items-end sm:p-8">
+        <div className="grid gap-4">
+          <h2 className="font-display text-3xl">{o.name}</h2>
+          <ul className="grid gap-2.5">
+            {[`Hasta ${o.members} participantes`, ...o.features].map((f, i) => (
+              <li key={f} className="stagger flex items-start gap-3" style={{ "--i": i } as React.CSSProperties}>
+                <Check className="mt-0.5 size-5 shrink-0 text-[var(--color-success)]" strokeWidth={3} /> {f}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="grid gap-3 sm:w-64 sm:justify-items-end sm:text-right">
+          <div className="min-h-16">
+            {price ? <p key={o.tier} className="pop font-display text-5xl tabular">{price}</p> : ready ? null : <span className="skeleton block h-12 w-36 rounded-xl" />}
+            {price && <p className="text-sm text-[var(--color-muted-foreground)]">Pago único por este torneo</p>}
+          </div>
+          <Button onClick={() => buy(o.tier)} disabled={pending || !paddle || !o.priceId} size="lg" className="w-full">
+            {pending && <Loader2 className="animate-spin" />} Elegir {o.name}
+          </Button>
+          {ready && !price && <p className="text-sm text-[var(--color-muted-foreground)]">Los pagos no están disponibles ahora mismo.</p>}
+        </div>
+      </div>
+    </div>
   );
 }

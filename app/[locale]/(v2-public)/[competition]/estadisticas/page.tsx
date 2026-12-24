@@ -1,11 +1,11 @@
-import { AdSlot } from "@/components/v2/ad-slot";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AdSlot } from "@/components/v2/ad-slot";
 import { Crest } from "@/components/v2/crest";
-import { CompetitionHeader, CreateCta } from "@/components/v2/public-ui";
-import { currentSeason, getCompetition, matchPath, regularStandings, seasonSchedule } from "@/lib/v2/public";
-import { seasonStats } from "@/lib/v2/season-stats";
+import { CompetitionHeader, CreateCta, MatchCard } from "@/components/v2/public-ui";
+import { Section } from "@/components/v2/section";
+import { currentSeason, getCompetition, previousSeason, regularStandings, seasonSchedule } from "@/lib/v2/public";
+import { goalsByRound, seasonStats } from "@/lib/v2/season-stats";
 
 export const revalidate = 600;
 
@@ -22,94 +22,122 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
-  return (
-    <div className="rise-in relative overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-      <div aria-hidden className="halftone pointer-events-none absolute inset-0 opacity-[0.04]" />
-      <p className="relative font-mono text-[0.58rem] uppercase tracking-[0.24em] text-[var(--color-muted-foreground)]">{label}</p>
-      <p className="relative font-display text-4xl tabular">{value}</p>
-      {sub && <p className="relative text-xs text-[var(--color-muted-foreground)]">{sub}</p>}
-    </div>
-  );
-}
-
 export default async function EstadisticasPage({ params }: Props) {
   const comp = await getCompetition((await params).competition);
   if (!comp?.enabled) notFound();
   const season = await currentSeason(comp.id);
   if (!season) notFound();
-  const [schedule, table] = await Promise.all([seasonSchedule(season.id), regularStandings(season.id)]);
+  let shown = season;
+  let schedule = await seasonSchedule(season.id);
+  // Torneo sin empezar: los números del anterior sirven más que una página de ceros.
+  const previous = schedule.some((m) => m.status === "finished") ? null : await previousSeason(comp.id);
+  if (previous) {
+    shown = previous;
+    schedule = await seasonSchedule(previous.id);
+  }
+  const table = (await regularStandings(shown.id)).filter((t) => t.played > 0);
   const s = seasonStats(schedule);
-  const attack = [...table].sort((a, b) => b.goalsFor - a.goalsFor).slice(0, 5);
-  const defense = [...table].filter((t) => t.played > 0).sort((a, b) => a.goalsAgainst - b.goalsAgainst).slice(0, 5);
-  const big = (m: { id: number } | null) => (m ? schedule.find((x) => x.id === m.id) : undefined);
+  const byRound = goalsByRound(schedule).filter((r) => r.slug.startsWith("jornada-"));
+  const top = Math.max(1, ...byRound.map((r) => r.goals / r.played));
+  const attack = [...table].sort((a, b) => b.goalsFor - a.goalsFor).slice(0, 6);
+  const defense = [...table].sort((a, b) => a.goalsAgainst - b.goalsAgainst).slice(0, 6);
+  const full = (m: { id: number } | null) => (m ? schedule.find((x) => x.id === m.id) : undefined);
+  const outcomes = [
+    { label: "Gana el local", pct: s.homeWinPct, cls: "bg-[var(--color-brand)] text-white" },
+    { label: "Empate", pct: s.drawPct, cls: "bg-[var(--color-surface-3)]" },
+    { label: "Gana la visita", pct: s.awayWinPct, cls: "bg-[var(--color-foreground)] text-[var(--color-bg)]" },
+  ];
 
   return (
-    <div className="grid gap-8">
-      <CompetitionHeader comp={comp} season={season.name} active="estadisticas" title="Estadísticas" description={`${s.played} de ${s.total} partidos jugados.`} />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Goles" value={s.goals} sub={`${s.avgGoals} por partido`} />
-        <Stat label="Gana el local" value={`${s.homeWinPct}%`} />
-        <Stat label="Empates" value={`${s.drawPct}%`} sub={`${s.zeroZero} sin goles`} />
-        <Stat label="Gana la visita" value={`${s.awayWinPct}%`} />
-      </div>
-
-      <div className="h-3 overflow-hidden rounded-full bg-[var(--color-surface-2)]" aria-hidden>
-        <div className="flex h-full">
-          <span className="bg-[var(--color-arena)]" style={{ width: `${s.homeWinPct}%` }} />
-          <span className="bg-[var(--color-muted-foreground)]/50" style={{ width: `${s.drawPct}%` }} />
-          <span className="bg-[var(--color-pitch)]" style={{ width: `${s.awayWinPct}%` }} />
-        </div>
-      </div>
-
-      <div className="grid gap-6 sm:grid-cols-2">
-        {(
-          [
-            ["Mejores ataques", attack, (t: (typeof table)[number]) => `${t.goalsFor} GF`],
-            ["Mejores defensas", defense, (t: (typeof table)[number]) => `${t.goalsAgainst} GC`],
-          ] as const
-        ).map(([title, list, val]) => (
-          <section key={title} className="grid gap-2">
-            <h2 className="font-mono text-[0.62rem] uppercase tracking-[0.28em] text-[var(--color-muted-foreground)]">{title}</h2>
-            <ol className="divide-y divide-[var(--color-border)] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-              {list.map((t, i) => (
-                <li key={t.teamId} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                  <span className={`w-5 font-display text-lg ${i === 0 ? "text-[var(--color-arena)]" : ""}`}>{i + 1}</span>
-                  <Crest name={t.name} crestPath={t.crest} color={t.color} size={24} />
-                  <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                  <b className="font-mono text-xs">{val(t)}</b>
-                </li>
+    <div className="grid grid-cols-1 gap-12">
+      <CompetitionHeader
+        comp={comp}
+        season={season.name}
+        active="estadisticas"
+        title="Estadísticas"
+        description={previous ? `Aún no se juega: estos son los números del ${previous.name}, para ir afinando.` : `${s.played} de ${s.total} partidos jugados.`}
+      />
+      {s.played > 0 && (
+        <>
+          <section className="grid gap-4">
+            <h2 className="sr-only">Cómo terminan los partidos</h2>
+            <div className="bar-grow flex h-40 gap-1 overflow-hidden rounded-3xl sm:h-52">
+              {outcomes.map((o) => (
+                <div key={o.label} className={`flex min-w-0 flex-col justify-end p-3 sm:p-6 ${o.cls}`} style={{ width: `${o.pct}%` }}>
+                  <span className="font-display text-4xl tabular sm:text-7xl">{o.pct}%</span>
+                  <span className="text-xs font-semibold sm:text-base">{o.label}</span>
+                </div>
               ))}
-            </ol>
+            </div>
           </section>
-        ))}
-      </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {(
-          [
-            ["Partido con más goles", big(s.mostGoals)],
-            ["Mayor goleada", big(s.biggestWin)],
-          ] as const
-        ).map(([label, m]) =>
-          m ? (
-            <Link key={label} href={matchPath(comp.slug, m)} className="grid gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition hover:border-[var(--color-arena)]/50">
-              <p className="font-mono text-[0.58rem] uppercase tracking-[0.24em] text-[var(--color-muted-foreground)]">
-                {label} · {m.roundName}
-              </p>
-              <div className="flex items-center gap-2 text-sm">
-                <Crest name={m.home} crestPath={m.homeCrest} color={m.homeColor} size={26} />
-                <span className="truncate">{m.home}</span>
-                <b className="font-display text-2xl tabular text-[var(--color-arena)]">
-                  {m.homeScore}-{m.awayScore}
-                </b>
-                <span className="truncate">{m.away}</span>
-                <Crest name={m.away} crestPath={m.awayCrest} color={m.awayColor} size={26} />
-              </div>
-            </Link>
-          ) : null,
-        )}
-      </div>
+          <Section title={`${s.goals} goles`}>
+            <p className="max-w-xl text-pretty text-[var(--color-muted-foreground)]">
+              {s.avgGoals.toLocaleString("es-MX")} por partido. {s.zeroZero === 0 ? "Ninguno acabó" : s.zeroZero === 1 ? "Solo uno acabó" : `${s.zeroZero} acabaron`} sin goles. Promedio de cada jornada:
+            </p>
+            <ol className="mt-2 flex h-44 items-end gap-1 sm:gap-2">
+              {byRound.map((r, i) => {
+                const avg = r.goals / r.played;
+                return (
+                  <li key={r.slug} className="flex h-full min-w-0 flex-1 flex-col justify-end gap-1 text-center">
+                    <span className="hidden text-xs tabular text-[var(--color-muted-foreground)] sm:block">{avg.toLocaleString("es-MX", { maximumFractionDigits: 1 })}</span>
+                    <span
+                      role="img"
+                      aria-label={`${r.name}: ${r.goals} goles en ${r.played} partidos`}
+                      className="podium-step rounded-t-md bg-[var(--color-brand)]"
+                      style={{ height: `${(avg / top) * 78}%`, "--i": i / 2 } as React.CSSProperties}
+                    />
+                    <span className="text-xs tabular text-[var(--color-muted-foreground)]">{r.name.replace("Jornada ", "")}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </Section>
+
+          <div className="grid gap-12 md:grid-cols-2 md:gap-8">
+            {(
+              [
+                ["Las que más meten", attack, (t: (typeof table)[number]) => t.goalsFor],
+                ["Las que menos reciben", defense, (t: (typeof table)[number]) => t.goalsAgainst],
+              ] as const
+            ).map(([title, list, val]) => {
+              const max = Math.max(1, ...list.map(val));
+              return (
+                <Section key={title} title={title}>
+                  <ol className="grid gap-2">
+                    {list.map((t, i) => (
+                      <li key={t.teamId} className="club flex items-center gap-3" style={{ "--c": t.color } as React.CSSProperties}>
+                        <Crest name={t.name} crestPath={t.crest} color={t.color} size={36} />
+                        <div className="grid min-w-0 flex-1 gap-1">
+                          <span className="flex justify-between gap-3 text-sm">
+                            <span className="truncate font-semibold">{t.name}</span>
+                            <span className="tabular text-[var(--color-muted-foreground)]">{(val(t) / t.played).toLocaleString("es-MX", { maximumFractionDigits: 1 })} por partido</span>
+                          </span>
+                          <span className="stagger block h-2 rounded-full bg-[var(--club)]" style={{ width: `${(val(t) / max) * 100}%`, "--i": i } as React.CSSProperties} />
+                        </div>
+                        <span className="w-9 text-right font-display text-3xl tabular">{val(t)}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </Section>
+              );
+            })}
+          </div>
+
+          <div className="grid gap-8 md:grid-cols-2">
+            {(
+              [
+                ["El de más goles", full(s.mostGoals)],
+                ["La goleada", full(s.biggestWin)],
+              ] as const
+            ).map(([title, m]) => m && (
+              <Section key={title} title={title}>
+                <MatchCard m={m} compSlug={comp.slug} tz={comp.defaultTz} />
+              </Section>
+            ))}
+          </div>
+        </>
+      )}
       <AdSlot placement="public-list" />
       <CreateCta />
     </div>

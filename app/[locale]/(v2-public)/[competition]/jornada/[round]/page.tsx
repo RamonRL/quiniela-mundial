@@ -1,8 +1,8 @@
 import { AdSlot } from "@/components/v2/ad-slot";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CompetitionHeader, CreateCta, MatchRow } from "@/components/v2/public-ui";
+import { CompetitionHeader, CreateCta, MatchDays } from "@/components/v2/public-ui";
+import { RoundStrip } from "@/components/v2/round-strip";
 import { currentSeason, getCompetition, seasonSchedule } from "@/lib/v2/public";
 
 export const revalidate = 300;
@@ -18,9 +18,8 @@ async function load(params: Props["params"]) {
   const all = await seasonSchedule(season.id);
   const ms = all.filter((m) => m.roundSlug === round);
   if (!ms.length) return null;
-  const slugs = [...new Set(all.map((m) => m.roundSlug))];
-  const i = slugs.indexOf(round);
-  return { comp, season, ms, prev: slugs[i - 1], next: slugs[i + 1] };
+  const rounds = [...Map.groupBy(all, (m) => m.roundSlug).values()].map((r) => ({ slug: r[0].roundSlug, name: r[0].roundName, done: r.every((m) => m.status === "finished") }));
+  return { comp, season, ms, rounds };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -37,33 +36,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function JornadaPublicPage({ params }: Props) {
   const d = await load(params);
   if (!d) notFound();
-  const { comp, season, ms, prev, next } = d;
-  const fmt = new Intl.DateTimeFormat("es-MX", { timeZone: comp.defaultTz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const { comp, season, ms, rounds } = d;
 
   return (
-    <div className="grid gap-6">
-      <CompetitionHeader comp={comp} season={season.name} title={ms[0].roundName} description="Horarios del centro de México. Toca un partido para ver su ficha." />
-      <div className="divide-y divide-[var(--color-border)] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-        {ms.map((m) => (
-          <MatchRow key={m.id} m={m} compSlug={comp.slug} fmt={fmt} />
-        ))}
+    <div className="grid grid-cols-1 gap-8">
+      <div className="grid min-w-0 gap-6">
+        <CompetitionHeader comp={comp} season={season.name} title={ms[0].roundName} description="Horarios del centro de México. Toca un partido para ver cómo llega cada equipo." />
+        <RoundStrip rounds={rounds} active={ms[0].roundSlug} base={`/${comp.slug}/jornada`} />
       </div>
-      <nav className="flex justify-between gap-3 font-mono text-[0.65rem] uppercase tracking-[0.2em]">
-        {prev ? (
-          <Link className="rounded-full border border-[var(--color-border)] px-4 py-2 hover:border-[var(--color-arena)]/50" href={`/${comp.slug}/jornada/${prev}`}>
-            ← Anterior
-          </Link>
-        ) : (
-          <span />
-        )}
-        {next ? (
-          <Link className="rounded-full border border-[var(--color-border)] px-4 py-2 hover:border-[var(--color-arena)]/50" href={`/${comp.slug}/jornada/${next}`}>
-            Siguiente →
-          </Link>
-        ) : (
-          <span />
-        )}
-      </nav>
+      <MatchDays ms={ms} compSlug={comp.slug} tz={comp.defaultTz} as="h2" />
       <AdSlot placement="public-list" />
       <CreateCta />
     </div>

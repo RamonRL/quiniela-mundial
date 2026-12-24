@@ -1,15 +1,19 @@
-import { AdSlot } from "@/components/v2/ad-slot";
+import { Fragment } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AdSlot } from "@/components/v2/ad-slot";
 import { Crest } from "@/components/v2/crest";
-import { CompetitionHeader, CreateCta } from "@/components/v2/public-ui";
-import { currentSeason, getCompetition, regularStandings } from "@/lib/v2/public";
+import { CompetitionHeader, CreateCta, FormStrip } from "@/components/v2/public-ui";
+import { currentSeason, getCompetition, matchPath, regularStandings, seasonSchedule } from "@/lib/v2/public";
+import { nextGames, teamForm } from "@/lib/v2/season-stats";
+import { cn } from "@/lib/utils";
 
 /** Zonas de clasificación por competición (formato vigente). */
-const ZONES: Record<string, { from: number; to: number; label: string; color: string }[]> = {
+const ZONES: Record<string, { from: number; to: number; label: string }[]> = {
   "liga-mx": [
-    { from: 1, to: 6, label: "Liguilla directa", color: "var(--color-pitch)" },
-    { from: 7, to: 10, label: "Play-In", color: "var(--color-accent)" },
+    { from: 1, to: 6, label: "A la Liguilla" },
+    { from: 7, to: 10, label: "Al Play-In" },
   ],
 };
 
@@ -33,69 +37,88 @@ export default async function TablaPage({ params }: Props) {
   if (!comp?.enabled) notFound();
   const season = await currentSeason(comp.id);
   if (!season) notFound();
-  const table = await regularStandings(season.id);
-
-  const zones = ZONES[comp.slug] ?? [];
-  const zoneOf = (pos: number) => zones.find((z) => pos >= z.from && pos <= z.to);
+  const [rows, schedule] = await Promise.all([regularStandings(season.id), seasonSchedule(season.id)]);
+  const started = rows.some((r) => r.played > 0);
+  const table = started ? rows : [...rows].sort((a, b) => a.name.localeCompare(b.name, "es"));
+  const form = teamForm(schedule);
+  const next = nextGames(schedule);
+  const crest = new Map(rows.map((r) => [r.name, r]));
+  const zones = started ? (ZONES[comp.slug] ?? []) : [];
+  const first = schedule.find((m) => m.status === "scheduled");
+  const day = first && new Intl.DateTimeFormat("es-MX", { timeZone: comp.defaultTz, day: "numeric", month: "long" }).format(first.kickoffAt);
+  const num = "px-1.5 py-2.5 text-center tabular sm:px-2.5";
 
   return (
-    <div className="grid gap-6">
-      <CompetitionHeader comp={comp} season={season.name} active="tabla" title="Tabla general" description="Fase regular, calculada con los resultados oficiales." />
-      <div className="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-        <table className="w-full text-sm tabular">
-          <thead className="bg-[var(--color-surface-2)] font-mono text-[0.6rem] uppercase tracking-[0.2em] text-[var(--color-muted-foreground)]">
-            <tr>
-              <th className="px-3 py-2.5 text-left">#</th>
-              <th className="px-2 py-2.5 text-left">Equipo</th>
-              <th className="px-2 py-2.5">PJ</th>
-              <th className="px-2 py-2.5">G</th>
-              <th className="px-2 py-2.5">E</th>
-              <th className="px-2 py-2.5">P</th>
-              <th className="hidden px-2 py-2.5 sm:table-cell">GF</th>
-              <th className="hidden px-2 py-2.5 sm:table-cell">GC</th>
-              <th className="px-2 py-2.5">DG</th>
-              <th className="px-3 py-2.5">Pts</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--color-border)]">
-            {table.map((r) => {
-              const z = zoneOf(r.position);
-              const dg = r.goalsFor - r.goalsAgainst;
-              return (
-                <tr key={r.teamId} className="transition hover:bg-[var(--color-surface-2)]">
-                  <td className="relative px-3 py-2.5">
-                    {z && <span aria-hidden className="absolute inset-y-1 left-0 w-1 rounded-r" style={{ background: z.color }} />}
-                    <span className="font-display text-lg">{r.position}</span>
-                  </td>
-                  <td className="px-2 py-2.5">
-                    <span className="flex items-center gap-2.5">
-                      <Crest name={r.name} crestPath={r.crest} color={r.color} size={26} />
-                      <span className="font-medium">{r.name}</span>
+    <div className="grid grid-cols-1 gap-8">
+      <CompetitionHeader
+        comp={comp}
+        season={season.name}
+        active="tabla"
+        title="Tabla general"
+        description={started ? "Fase regular, con los resultados oficiales." : `Todos salen de cero${day ? `: el balón rueda el ${day}` : ""}.`}
+      />
+      <table className="w-full border-separate border-spacing-y-1 text-sm sm:text-base">
+        <thead className="text-xs text-[var(--color-muted-foreground)] sm:text-sm">
+          <tr className="[&>th]:font-medium">
+            <th scope="col" className="w-9 sm:w-12"><span className="sr-only">Posición</span></th>
+            <th scope="col" className="text-left">Equipo</th>
+            <th scope="col" className={num}><abbr title="Partidos jugados" className="no-underline">PJ</abbr></th>
+            <th scope="col" className={`${num} hidden md:table-cell`}><abbr title="Ganados" className="no-underline">G</abbr></th>
+            <th scope="col" className={`${num} hidden md:table-cell`}><abbr title="Empatados" className="no-underline">E</abbr></th>
+            <th scope="col" className={`${num} hidden md:table-cell`}><abbr title="Perdidos" className="no-underline">P</abbr></th>
+            <th scope="col" className={`${num} hidden lg:table-cell`}><abbr title="Goles a favor y en contra" className="no-underline">Goles</abbr></th>
+            <th scope="col" className={num}><abbr title="Diferencia de goles" className="no-underline">DG</abbr></th>
+            {started && <th scope="col" className="hidden px-2.5 text-left sm:table-cell">Racha</th>}
+            <th scope="col" className="px-1.5 text-center sm:px-2.5">Sigue</th>
+            <th scope="col" className={num}><abbr title="Puntos" className="no-underline">Pts</abbr></th>
+          </tr>
+        </thead>
+        <tbody>
+          {table.map((r, i) => {
+            const zone = zones.find((z) => r.position === z.from);
+            const inZone = zones.find((z) => r.position >= z.from && r.position <= z.to);
+            const after = zones.length > 0 && r.position === zones.at(-1)!.to + 1;
+            const dg = r.goalsFor - r.goalsAgainst;
+            const g = next.get(r.name);
+            const rival = g && crest.get((g.home === r.name ? g.away : g.home) ?? "");
+            return (
+              <Fragment key={r.teamId}>
+                {(zone || after) && (
+                  <tr>
+                    <th scope="rowgroup" colSpan={12} className={`px-1 pb-1 text-left font-display text-xl ${i ? "pt-6" : "pt-2"}`}>
+                      {zone ? zone.label : "Fuera de la Liguilla"}
+                    </th>
+                  </tr>
+                )}
+                <tr className="club stagger [&>td]:bg-[var(--color-surface)] [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl" style={{ "--c": r.color, "--i": i } as React.CSSProperties}>
+                  <td className={cn("text-center font-display text-xl", inZone && "shadow-[inset_4px_0_0_var(--club)]")}>{started ? r.position : ""}</td>
+                  <td className="max-w-0 w-full py-2">
+                    <span className="flex items-center gap-3">
+                      <Crest name={r.name} crestPath={r.crest} color={r.color} size={32} priority={i < 8} />
+                      <span className="truncate font-semibold">{r.name}</span>
                     </span>
                   </td>
-                  <td className="px-2 py-2.5 text-center">{r.played}</td>
-                  <td className="px-2 py-2.5 text-center">{r.won}</td>
-                  <td className="px-2 py-2.5 text-center">{r.drawn}</td>
-                  <td className="px-2 py-2.5 text-center">{r.lost}</td>
-                  <td className="hidden px-2 py-2.5 text-center sm:table-cell">{r.goalsFor}</td>
-                  <td className="hidden px-2 py-2.5 text-center sm:table-cell">{r.goalsAgainst}</td>
-                  <td className="px-2 py-2.5 text-center">{dg > 0 ? `+${dg}` : dg}</td>
-                  <td className="px-3 py-2.5 text-center font-display text-xl">{r.points}</td>
+                  <td className={num}>{r.played}</td>
+                  <td className={`${num} hidden md:table-cell`}>{r.won}</td>
+                  <td className={`${num} hidden md:table-cell`}>{r.drawn}</td>
+                  <td className={`${num} hidden md:table-cell`}>{r.lost}</td>
+                  <td className={`${num} hidden whitespace-nowrap lg:table-cell`}>{r.goalsFor}:{r.goalsAgainst}</td>
+                  <td className={num}>{dg > 0 ? `+${dg}` : dg}</td>
+                  {started && <td className="hidden whitespace-nowrap px-2.5 sm:table-cell"><FormStrip games={form.get(r.name) ?? []} /></td>}
+                  <td className="px-1.5 sm:px-2.5">
+                    {g && rival && (
+                      <Link href={matchPath(comp.slug, g)} className="press mx-auto grid size-9 place-items-center" title={`${g.home === r.name ? "Recibe a" : "Visita a"} ${rival.name}`}>
+                        <Crest name={rival.name} crestPath={rival.crest} color={rival.color} size={24} />
+                      </Link>
+                    )}
+                  </td>
+                  <td className={`${num} pr-3 font-display text-2xl`}>{r.points}</td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      {zones.length > 0 && (
-        <ul className="flex flex-wrap gap-4 text-xs text-[var(--color-muted-foreground)]">
-          {zones.map((z) => (
-            <li key={z.label} className="flex items-center gap-2">
-              <span className="size-3 rounded-sm" style={{ background: z.color }} /> {z.label}
-            </li>
-          ))}
-        </ul>
-      )}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
       <AdSlot placement="public-list" />
       <CreateCta />
     </div>

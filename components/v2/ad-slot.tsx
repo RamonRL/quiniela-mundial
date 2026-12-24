@@ -75,7 +75,7 @@ export function AdSlot({ placement, hideAds = false, className }: { placement: A
   if (!show) return null;
   return (
     <aside aria-label="Publicidad" className={cn("grid gap-1", className)}>
-      <span className="font-mono text-[0.55rem] uppercase tracking-[0.24em] text-[var(--color-muted-foreground)]">Publicidad</span>
+      <span className="text-xs text-[var(--color-muted-foreground)]">Publicidad</span>
       {/* Alto reservado: sin saltos de contenido (CLS) al llegar el anuncio. */}
       <div className={cn("overflow-hidden rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]", banner ? "h-[100px]" : "min-h-[250px]")}>
         <ins
