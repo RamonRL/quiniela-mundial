@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Mascot } from "@/components/v2/mascot";
-import { Wordmark } from "@/components/v2/shell";
+import { BrandWordmark } from "@/components/brand/brand-wordmark";
 import { safeNext } from "@/lib/auth/post-signin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LoginForm } from "./login-form";
@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </div>
       <main className="mx-auto flex w-full max-w-md flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)] lg:max-w-none lg:px-16">
         <Link href="/" aria-label="Volver al inicio" className="w-fit">
-          <Wordmark priority className="h-11" />
+          <BrandWordmark priority className="h-11 w-auto" />
         </Link>
         <div className="grid flex-1 content-center gap-8 py-10">
           {params.reason === "banned" && (

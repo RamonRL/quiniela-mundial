@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SessionFlag } from "@/components/v2/session-flag";
-import { Wordmark } from "@/components/v2/shell";
+import { BrandWordmark } from "@/components/brand/brand-wordmark";
 import { BRAND } from "@/lib/brand";
 import { LEGAL_LINKS } from "@/lib/legal";
 
@@ -22,7 +22,7 @@ export default function PublicV2Layout({ children }: { children: React.ReactNode
       <header className="app-header sticky top-0 z-30 border-b border-transparent bg-[var(--color-bg)]/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
           <Link href="/" className="mr-2 shrink-0" aria-label={`${BRAND.name}, inicio`}>
-            <Wordmark priority className="h-8" />
+            <BrandWordmark priority className="h-8 w-auto" />
           </Link>
           <nav aria-label="Liga MX" className="hidden items-center md:flex">
             {NAV.map((n) => (

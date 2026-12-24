@@ -8,6 +8,9 @@ import Script from "next/script";
  * El ID es público por diseño (viaja al navegador). Configurable por env por
  * si cambia la cuenta; con fallback al ID actual.
  *
+ * El script (~150 KB) se descarga con la primera interacción o a los 6 s: así
+ * no compite con la carga de la página en móviles modestos.
+ *
  * RGPD: Consent Mode v2 con todo denegado por defecto en EEE/RU/CH (abajo).
  * El banner lo pone la CMP de Google al activar AdSense (PUBLICIDAD.md §8).
  */
@@ -27,19 +30,26 @@ const CONSENT_REGIONS = [
 export function GoogleTag() {
   if (!GOOGLE_ADS_ID) return null;
   return (
-    <>
-      <Script
-        id="gtag-src"
-        strategy="lazyOnload"
-        src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_ID}`}
-      />
-      <Script id="gtag-init" strategy="lazyOnload">
-        {`window.dataLayer = window.dataLayer || [];
+    <Script id="gtag-init" strategy="lazyOnload">
+      {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', region: ${JSON.stringify(CONSENT_REGIONS)}, wait_for_update: 500 });
 gtag('js', new Date());
-gtag('config', '${GOOGLE_ADS_ID}');`}
-      </Script>
-    </>
+gtag('config', '${GOOGLE_ADS_ID}');
+(function () {
+  var evs = ['pointerdown', 'keydown', 'scroll'], done = false;
+  function load() {
+    if (done) return;
+    done = true;
+    evs.forEach(function (e) { removeEventListener(e, load); });
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_ID}';
+    document.head.appendChild(s);
+  }
+  evs.forEach(function (e) { addEventListener(e, load, { passive: true }); });
+  setTimeout(load, 6000);
+})();`}
+    </Script>
   );
 }

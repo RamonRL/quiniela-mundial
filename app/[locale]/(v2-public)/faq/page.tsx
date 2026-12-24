@@ -15,13 +15,13 @@ export default function FaqPage() {
     mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
   };
   return (
-    <article className="grid max-w-2xl gap-5">
+    <article className="mx-auto grid max-w-2xl gap-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      <h1 className="text-3xl font-black">Preguntas frecuentes</h1>
+      <h1 className="text-balance font-display text-5xl sm:text-6xl">Preguntas frecuentes</h1>
       {FAQ.map((f) => (
         <section key={f.q} className="grid gap-1">
-          <h2 className="font-display text-lg font-bold">{f.q}</h2>
-          <p className="text-[0.95rem] leading-relaxed">{f.a}</p>
+          <h2 className="text-balance font-display text-2xl">{f.q}</h2>
+          <p className="leading-relaxed text-[var(--color-foreground)]/85">{f.a}</p>
         </section>
       ))}
     </article>

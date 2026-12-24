@@ -17,17 +17,17 @@ export function DraftBanner() {
 
 export function LegalPage({ doc }: { doc: LegalDoc }) {
   return (
-    <article className="grid max-w-2xl gap-6">
+    <article className="mx-auto grid max-w-2xl gap-8">
       <DraftBanner />
       <header className="grid gap-1">
-        <h1 className="text-3xl font-black">{doc.title}</h1>
+        <h1 className="text-balance font-display text-5xl sm:text-6xl">{doc.title}</h1>
         <p className="text-sm text-[var(--color-muted-foreground)]">Última actualización: {LEGAL_LAST_UPDATED}</p>
       </header>
       {doc.sections.map((s) => (
         <section key={s.title} className="grid gap-2">
-          <h2 className="font-display text-lg font-bold">{s.title}</h2>
+          <h2 className="text-balance font-display text-2xl">{s.title}</h2>
           {s.body.map((p) => (
-            <p key={p.slice(0, 40)} className="text-[0.95rem] leading-relaxed">{p}</p>
+            <p key={p.slice(0, 40)} className="leading-relaxed text-[var(--color-foreground)]/85">{p}</p>
           ))}
         </section>
       ))}
