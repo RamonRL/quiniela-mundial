@@ -55,7 +55,8 @@ Pendiente (orden aproximado):
 - [ ] Patrocinadores por quiniela (tabla `pool_sponsors` sin UI): falta decidir en qué pase.
 - [x] **Segundo rework visual** (rama `v2`, sin publicar): todas las pantallas rehechas; pronosticar con autoguardado (cola única por persona y quiniela, sobrevive sin red y a la sesión caducada), chat instantáneo, 404 y errores propios. Revisión independiente: 10 fallos, los 10 corregidos.
 - [x] Calendario, tabla, Liguilla y estadísticas ahora sí salen de caché (faltaba `generateStaticParams`: se generaban en cada visita).
-- [ ] Lighthouse móvil ≥ 90: en el mismo equipo, producción 52–61 y la rama 82–92. JS común 137 → 105 KB; Sentry y la etiqueta de Google se cargan bajo demanda. Queda el LCP simulado (3,2–3,8 s; objetivo < 2,5 s).
+- [x] Carga del rework en el preview (3 sesiones de prueba, 200 páginas/s con sesión + 100/s públicas): p95 450–470 ms, 0 fallos con sesión. En frío se agotaban las 200 conexiones de Supavisor (11 % de fallos): ahora se reintenta (`retryWhenPoolerFull`) y la misma prueba en frío da 0. Con picos mayores hará falta un plan de cómputo superior en Supabase.
+- [ ] Lighthouse móvil ≥ 90: en el mismo equipo, producción 52–61 y la rama 82–92 en local, 72–82 en el preview. JS común 137 → 105 KB; Sentry y la etiqueta de Google se cargan bajo demanda. Queda el LCP simulado (3,2–3,8 s; objetivo < 2,5 s).
 - [ ] Crónicas y previas automáticas + moderación con la API de Claude: necesita `ANTHROPIC_API_KEY`.
 - [ ] Variables para el lanzamiento: lista completa en LANZAMIENTO.md §A8 (`ADMIN_EMAILS` ya existe en Vercel).
 - [ ] Fase 3 apps nativas (ADR-003): necesita cuenta Apple Developer / Google Play y un Mac para compilar iOS.
