@@ -3,9 +3,21 @@
 **LANZADO el 2026-12-24.** Hecho: A1–A6, A8 (sin Paddle), A9, C1–C3. La vuelta atrás en Vercel es
 `dpl_BWn7ykyz6YigpB4iYHkq52fQk3bQ` (última v1).
 
-**Pendiente:** A7 completo (productos, precios, webhook, `PADDLE_PRICE_V2_*`, `PADDLE_WEBHOOK_SECRET`, aprobación del
-dominio quinifut.com en Paddle, URL de pago por defecto y nombre en el extracto, hoy `QMUNDIAL`). Hasta entonces los
-botones de compra salen desactivados. Falta también C4 (login real, compra real, Search Console) y borrar las variables viejas.
+**Paddle live (A7), hecho:** 4 productos y precios, webhook nuevo con su secreto en Vercel, webhook de la v1 desactivado,
+extracto `QUINIFUT`. **Falta** que Paddle apruebe el dominio quinifut.com; entonces: URL de pago por defecto →
+`https://quinifut.com/checkout` y añadir en Vercel (Production) estas variables, que hasta entonces no se ponen para
+que el botón de compra no aparezca y falle:
+
+```
+PADDLE_PRICE_V2_TEAM_20=pri_01mamhxxhy240ngv1jb2v7v112
+PADDLE_PRICE_V2_TEAM_50=pri_01mamhxxzcqvspes64hmg6ag2h
+PADDLE_PRICE_V2_TEAM_100=pri_01mamhxyccg4arbrgwnmqjjsze
+PADDLE_PRICE_V2_TEAM_250=pri_01mamhxytdfs05305b1g1v6yq0
+```
+
+**Crons:** Vercel no los ejecuta (comprobado el 24 a las 17:35 UTC); activarlos en Settings → Cron Jobs.
+**Google OAuth:** funciona con el cliente de la v1; falta la marca en Google Cloud (la pantalla dice «Quiniela Mundial»).
+Falta también C4 (login real, compra real, Search Console) y borrar las variables viejas.
 
 Producción = Supabase `yrdbjwyvojsmeajcrdli` (5.128 cuentas de la v1) + proyecto Vercel `quiniela-mundial`
 (rama `main`). Hasta el paso C la v1 sigue sirviendo su página de cierre y no nota nada: el esquema `app` es

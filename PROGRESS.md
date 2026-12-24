@@ -50,7 +50,7 @@ Pendiente (orden aproximado):
 - [x] Política de cookies lista para AdSense (`ADS_ENABLED`), fiel a la etiqueta de Google Ads actual.
 - [x] Runbook de producción revisado: `docs/v2/LANZAMIENTO.md` (migraciones 0031/0032, RLS, temporada, escudos, R2, Paddle live, variables, dominios, Auth).
 - [x] **Lanzado el 2026-12-24** en quinifut.com (BD, R2, escudos, Clausura 2027, Auth, dominios, 301, archivo del Mundial).
-- [ ] Paddle live (LANZAMIENTO.md §A7): los pases aún no se pueden comprar.
+- [ ] Paddle live: pases y webhook creados; falta que Paddle apruebe quinifut.com y activar los precios (LANZAMIENTO.md).
 - [x] Novedades en la portada (`/gestion/novedades`).
 - [ ] Patrocinadores por quiniela (tabla `pool_sponsors` sin UI): falta decidir en qué pase.
 - [ ] Lighthouse móvil ≥ 90: queda el JS base (~450 KB). Detalle en docs/v2/loadtest/2026-12-03-navegacion.md.
