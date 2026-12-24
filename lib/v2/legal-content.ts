@@ -89,7 +89,7 @@ export const TERMS: LegalDoc = {
       title: "9. Propiedad intelectual y marcas de terceros",
       body: [
         `El software, el diseño y la marca ${BRAND.name} pertenecen a su titular.`,
-        `${BRAND.name} no está afiliada, respaldada ni patrocinada por la Liga MX, la Federación Mexicana de Futbol, la FIFA ni ninguna otra liga, federación o club. Los nombres de equipos y competiciones se usan solo de forma descriptiva para identificar los partidos. No usamos escudos ni logotipos oficiales.`,
+        `${BRAND.name} no está afiliada, respaldada ni patrocinada por la Liga MX, la Federación Mexicana de Futbol, la FIFA ni ninguna otra liga, federación o club. Los nombres y escudos de equipos y competiciones se usan solo de forma descriptiva para identificar los partidos. Los nombres y escudos de los equipos pertenecen a sus titulares.`,
       ],
     },
     {
@@ -120,66 +120,103 @@ export const TERMS: LegalDoc = {
 
 export const PRIVACY: LegalDoc = {
   slug: "privacidad",
-  title: "Aviso de privacidad",
-  description: `Cómo ${BRAND.name} trata tus datos personales: qué datos, para qué, con quién y tus derechos.`,
+  title: "Política de privacidad",
+  description: `Aviso de privacidad de ${BRAND.name}: qué datos personales recopilamos (incluidos los de tu cuenta de Google), para qué los usamos, con quién los compartimos, cuánto los guardamos y cómo eliminarlos.`,
   sections: [
     {
-      title: "1. Responsable",
-      body: [`${owner} (datos completos en el Aviso legal). Contacto para privacidad: ${email}.`],
-    },
-    {
-      title: "2. Datos que tratamos",
+      title: "1. Quién es responsable de tus datos",
       body: [
-        "Cuenta: correo electrónico, apodo, avatar (opcional) e identificador de inicio de sesión (correo o Google).",
-        "Uso del servicio: quinielas a las que perteneces, pronósticos, puntos, mensajes de chat y preferencias (por ejemplo, zona horaria).",
-        "Técnicos: país aproximado (a partir de la IP), fecha del último acceso, registros de errores.",
-        "Pagos: los datos de pago los trata Paddle (o Apple/Google en las apps); nosotros solo recibimos el identificador de la compra, el plan y el país.",
+        `${BRAND.name} (${site}) es un servicio web para organizar quinielas de pronósticos de fútbol entre amigos, familias y empresas, sin apuestas ni premios. Esta política (también llamada aviso de privacidad) explica cómo recopilamos, usamos, guardamos y compartimos tus datos personales cuando usas el sitio.`,
+        `El responsable es ${owner}, con domicilio en ${LEGAL_OWNER.address}, ${LEGAL_OWNER.country}. Para cualquier asunto de privacidad, escribe a ${email}.`,
       ],
     },
     {
-      title: "3. Para qué los usamos y base legal",
+      title: "2. Qué datos recopilamos",
       body: [
-        "Prestar el servicio que solicitas (crear quinielas, calcular puntos, mostrar rankings): ejecución del contrato.",
-        "Seguridad, prevención de abusos y corrección de errores: interés legítimo.",
-        "Cumplir obligaciones fiscales y contables de las compras: obligación legal.",
-        "Comunicaciones sobre tu cuenta y avisos del servicio: ejecución del contrato. Comunicaciones comerciales: solo con tu consentimiento, que puedes retirar en cualquier momento.",
-        "Publicidad (si en el futuro mostramos anuncios en el plan gratuito): con tu consentimiento cuando la ley lo exija, gestionado mediante un banner de consentimiento.",
+        "Datos de cuenta: tu correo electrónico, el apodo que eliges, tu avatar si subes uno y el método con el que inicias sesión (código por correo o Google).",
+        "Datos de uso del servicio: las quinielas que creas o a las que te unes, tus pronósticos, tus puntos y posiciones, los mensajes que escribes en el chat y tus preferencias, como la zona horaria.",
+        "Datos técnicos: dirección IP, país aproximado (deducido de la IP), tipo de navegador y dispositivo, páginas visitadas, fecha del último acceso y registros de errores.",
+        "Datos de compra, solo si compras un pase: el identificador de la compra, el plan y el país. Los datos de tu tarjeta los trata Paddle; nosotros nunca los recibimos.",
+        "No te pedimos datos sensibles, como los de salud, religión u opiniones políticas.",
       ],
     },
     {
-      title: "4. Quién más accede a los datos (encargados)",
+      title: "3. Datos de tu cuenta de Google",
       body: [
-        "Usamos proveedores que tratan datos por nuestra cuenta y bajo contrato: Supabase (base de datos y autenticación), Vercel (alojamiento web), Cloudflare (red de distribución y almacenamiento de archivos), Sentry (registro de errores) y Paddle (pagos). Los proveedores de datos deportivos no reciben datos personales.",
-        "Algunos de ellos están fuera del Espacio Económico Europeo o de México; en esos casos las transferencias se amparan en cláusulas contractuales tipo u otras garantías adecuadas.",
-        "No vendemos tus datos personales.",
+        `Si eliges «Continuar con Google», Google nos envía estos datos básicos de tu perfil: tu dirección de correo electrónico, tu nombre, la dirección de tu foto de perfil y el identificador de tu cuenta de Google. ${BRAND.name} no pide acceso a nada más: no podemos leer tu Gmail, tus contactos, tu calendario, tus archivos de Drive ni ningún otro contenido de tu cuenta, y nunca vemos tu contraseña.`,
+        "Para qué los usamos: el correo y el identificador sirven para crear tu cuenta, reconocerte cuando vuelves a entrar, mantenerla segura y comunicarnos contigo sobre el servicio. El nombre y la foto se guardan en el sistema de inicio de sesión porque Google los envía junto con lo anterior, pero no los mostramos a otros usuarios: en las quinielas se ven el apodo y el avatar que tú eliges.",
+        "Dónde se guardan y con quién se comparten: se guardan en nuestra base de datos, alojada en Supabase en la Unión Europea, y solo acceden a ellos los proveedores que hacen funcionar el servicio, descritos en la sección 5. No vendemos los datos recibidos de Google, no los usamos para mostrar o personalizar publicidad, no los cedemos a intermediarios de datos y no los usamos para entrenar modelos de inteligencia artificial.",
+        "Cuánto se conservan y cómo eliminarlos: se conservan mientras tengas tu cuenta. Se borran al eliminarla desde la sección Cuenta o al pedírnoslo por correo (ver sección 7). También puedes retirar el acceso en cualquier momento desde https://myaccount.google.com/connections; eso impide nuevos inicios de sesión con Google, pero no borra por sí solo tu cuenta de " + BRAND.name + ".",
+        `El uso que ${BRAND.name} hace de la información recibida de las API de Google cumple la Política de datos de usuario de los servicios de API de Google (https://developers.google.com/terms/api-services-user-data-policy), incluidos los requisitos de uso limitado.`,
       ],
     },
     {
-      title: "5. Qué ven otros usuarios",
+      title: "4. Para qué usamos los datos y con qué base legal",
       body: [
-        "Los miembros de tus quinielas ven tu apodo, avatar, puntos y, una vez cerrado cada partido, tus pronósticos. Tu correo no se muestra a otros usuarios.",
+        "Prestar el servicio que nos pides: crear tu cuenta, gestionar quinielas, guardar pronósticos, calcular puntos y mostrar clasificaciones y mensajes. Base legal: ejecución del contrato.",
+        "Enviarte códigos de acceso y avisos necesarios sobre tu cuenta. Base legal: ejecución del contrato.",
+        "Proteger el servicio, evitar abusos, moderar contenidos y detectar y corregir errores. Base legal: interés legítimo.",
+        "Conocer de forma agregada cuántas visitas recibe el sitio y mejorarlo. Base legal: interés legítimo.",
+        "Medir nuestras campañas en Google Ads, por ejemplo cuántas personas llegan desde un anuncio nuestro. Base legal: tu consentimiento cuando la ley lo exija (ver la Política de cookies).",
+        "Gestionar compras y cumplir obligaciones fiscales y contables. Base legal: ejecución del contrato y obligación legal.",
+        "Solo te enviaremos comunicaciones comerciales si nos das tu consentimiento, que puedes retirar en cualquier momento. No tomamos decisiones automatizadas que tengan efectos legales sobre ti.",
       ],
     },
     {
-      title: "6. Conservación",
+      title: "5. Con quién compartimos los datos",
       body: [
-        "Mientras tengas la cuenta activa. Si la eliminas, borramos o anonimizamos tus datos en un plazo razonable, salvo los que debamos conservar por obligación legal (por ejemplo, datos de facturación).",
+        "No vendemos tus datos personales. Los compartimos únicamente con los proveedores que necesitamos para operar:",
+        "Supabase: base de datos, inicio de sesión y almacenamiento de avatares.",
+        "Vercel: alojamiento del sitio y analítica de visitas sin cookies.",
+        "Cloudflare: red de distribución, correo entrante y copias de seguridad.",
+        "Resend: envío de los correos con el código de acceso.",
+        "Sentry: registro de errores. Puede incluir la dirección IP y, en una parte de las visitas o cuando ocurre un error, una reproducción técnica de la navegación con los textos e imágenes ocultos.",
+        "Telegram: avisos internos que recibe el administrador, por ejemplo cuando se registra alguien o se crea una quiniela. Pueden incluir el correo y el país.",
+        "Google: inicio de sesión, si lo eliges, y medición de nuestras campañas de Google Ads.",
+        "Paddle: cobro de los pases y facturación, como vendedor autorizado.",
+        "También podemos comunicar datos a las autoridades cuando la ley nos obligue. Los proveedores de datos deportivos no reciben datos personales.",
+        "Algunos proveedores tratan datos fuera del Espacio Económico Europeo o de México. En esos casos las transferencias se amparan en cláusulas contractuales tipo u otras garantías reconocidas por la ley.",
       ],
     },
     {
-      title: "7. Tus derechos",
+      title: "6. Qué ven otros usuarios",
       body: [
-        `Puedes ejercer tus derechos de acceso, rectificación, cancelación/supresión y oposición (derechos ARCO), así como limitación y portabilidad, escribiendo a ${email}. Responderemos en los plazos legales.`,
+        "Los miembros de tus quinielas ven tu apodo, tu avatar, tus puntos, tus mensajes en el chat y, una vez cerrado cada partido, tus pronósticos. No mostramos tu dirección de correo a otros usuarios; si todavía no has elegido apodo, puede aparecer en su lugar la parte anterior a la arroba.",
+      ],
+    },
+    {
+      title: "7. Cuánto tiempo los guardamos y cómo eliminarlos",
+      body: [
+        "Guardamos tus datos mientras tengas la cuenta activa.",
+        `Puedes eliminar tu cuenta en cualquier momento desde la sección Cuenta de ${BRAND.name} (https://${site}/cuenta) o escribiendo a ${email} desde el correo con el que te registraste. Al hacerlo se borran tu perfil, los datos recibidos de Google, tus pronósticos, tus puntos, tus mensajes y tu pertenencia a las quinielas.`,
+        "Podemos conservar los datos de compra durante el plazo que exijan las leyes fiscales. Los datos borrados pueden permanecer un tiempo en las copias de seguridad, que solo usamos para recuperar el servicio ante un fallo.",
+      ],
+    },
+    {
+      title: "8. Cómo los protegemos",
+      body: [
+        "Las conexiones con el sitio van cifradas (HTTPS), el acceso a la base de datos está restringido y no guardamos contraseñas: entras con un código de un solo uso o con Google.",
+        "Ningún sistema es infalible. Si se produjera una brecha de seguridad que te afecte, te avisaremos y lo comunicaremos a la autoridad competente cuando la ley lo exija.",
+      ],
+    },
+    {
+      title: "9. Tus derechos",
+      body: [
+        `Puedes ejercer tus derechos de acceso, rectificación, cancelación o supresión, oposición (derechos ARCO), limitación y portabilidad, y retirar tu consentimiento, escribiendo a ${email}. Responderemos en los plazos legales.`,
         "Si estás en la Unión Europea, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es). Si estás en México, ante la autoridad competente en materia de protección de datos personales.",
       ],
     },
     {
-      title: "8. Menores",
+      title: "10. Cookies",
+      body: [`Usamos cookies necesarias para mantener tu sesión y tus preferencias. Los detalles están en la Política de cookies: https://${site}/cookies.`],
+    },
+    {
+      title: "11. Menores",
       body: ["El servicio no está dirigido a menores de 16 años. Si detectamos una cuenta de un menor sin autorización, la eliminaremos."],
     },
     {
-      title: "9. Cambios",
-      body: ["Publicaremos aquí cualquier cambio en este aviso e indicaremos la fecha de actualización."],
+      title: "12. Cambios en esta política",
+      body: ["Publicaremos aquí cualquier cambio e indicaremos la fecha de actualización. Si el cambio es importante, por ejemplo si usamos tus datos para algo nuevo, te avisaremos antes en el sitio o por correo."],
     },
   ],
 };
