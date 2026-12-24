@@ -7,6 +7,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { competitions, matches, rounds, seasons, stages, teams } from "@/lib/db/schema-v2";
 import { afFetch } from "@/lib/sports/api-football";
+import { CLUBS } from "./clubs";
 import type { CompetitionSeed, SeasonSeed } from "./competitions";
 import { assignLegs, mapRound, mapStatus, scoreAt90, slugify, tieKey, type AfFixtureFull } from "./provider-mapping";
 
@@ -30,10 +31,11 @@ export async function seedSeason(comp: CompetitionSeed, seasonSeed: SeasonSeed):
   const teamItems = await afFetch<AfTeamItem[]>("/teams", params);
   const teamId = new Map<number, number>();
   for (const { team } of teamItems) {
+    const own = CLUBS[team.id];
     const [t] = await db
       .insert(teams)
-      .values({ providerTeamId: team.id, slug: slugify(team.name), name: team.name, shortName: (team.code ?? team.name.slice(0, 3)).toUpperCase(), countryCode: comp.countryCode })
-      .onConflictDoUpdate({ target: teams.providerTeamId, set: { name: team.name } })
+      .values({ providerTeamId: team.id, slug: slugify(team.name), countryCode: comp.countryCode, ...(own ?? { name: team.name, shortName: (team.code ?? team.name.slice(0, 3)).toUpperCase() }) })
+      .onConflictDoUpdate({ target: teams.providerTeamId, set: own ?? { name: team.name } })
       .returning({ id: teams.id });
     teamId.set(team.id, t.id);
   }

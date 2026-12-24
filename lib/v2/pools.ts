@@ -15,25 +15,25 @@ export type PoolError = "invalid_name" | "money_or_prize" | "season_closed" | "n
 export async function createPool(
   userId: string,
   input: { name: string; seasonId: number; mode: Mode; deadlineMode: "per_match" | "per_round" },
-): Promise<{ ok: true; poolId: number } | { ok: false; error: PoolError }> {
+): Promise<{ ok: true; poolId: number; joinCode: string } | { ok: false; error: PoolError }> {
   const name = input.name.trim().replace(/\s+/g, " ");
   if (name.length < 3 || name.length > 60) return { ok: false, error: "invalid_name" };
   if (containsMoneyOrPrize(name)) return { ok: false, error: "money_or_prize" };
-  const [season] = await db.select({ status: seasons.status }).from(seasons).where(eq(seasons.id, input.seasonId));
-  if (!season || season.status === "finished") return { ok: false, error: "season_closed" };
+  if (!(await openSeasons()).some((s) => s.id === input.seasonId)) return { ok: false, error: "season_closed" };
 
   // El código de 6 caracteres puede colisionar (raro): reintentamos.
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
+      const joinCode = newJoinCode();
       const poolId = await db.transaction(async (tx) => {
         const [p] = await tx
           .insert(pools)
-          .values({ name, seasonId: input.seasonId, mode: input.mode, deadlineMode: input.deadlineMode, ownerId: userId, inviteToken: newInviteToken(), joinCode: newJoinCode() })
+          .values({ name, seasonId: input.seasonId, mode: input.mode, deadlineMode: input.deadlineMode, ownerId: userId, inviteToken: newInviteToken(), joinCode })
           .returning({ id: pools.id });
         await tx.insert(poolMembers).values({ poolId: p.id, userId, role: "owner" });
         return p.id;
       });
-      return { ok: true, poolId };
+      return { ok: true, poolId, joinCode };
     } catch (e) {
       if (!String((e as Error).message).includes("join_code")) throw e;
     }
@@ -152,13 +152,23 @@ async function poolRankingFresh(poolId: number) {
     .orderBy(sql`${poolLeaderboard.rank} asc nulls last`, asc(profiles.nickname));
 }
 
-/** Temporadas en las que se puede crear quiniela. */
+/**
+ * Temporadas en las que se puede crear quiniela: competición habilitada y con
+ * partidos por jugar (el estado de la temporada no se actualiza al terminar).
+ */
 export function openSeasons() {
   return db
     .select({ id: seasons.id, name: seasons.name, competitionName: competitions.name })
     .from(seasons)
     .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
-    .where(inArray(seasons.status, ["upcoming", "active"]));
+    .where(
+      and(
+        eq(competitions.enabled, true),
+        inArray(seasons.status, ["upcoming", "active"]),
+        sql`exists (select 1 from app.matches m where m.season_id = app.seasons.id and m.kickoff_at > now())`,
+      ),
+    )
+    .orderBy(asc(seasons.id));
 }
 
 /** Vista previa de una invitación (sin unirse). */
@@ -171,12 +181,14 @@ export async function findPoolByCode(codeOrToken: string, userId: string) {
       mode: pools.mode,
       seasonName: seasons.name,
       competitionName: competitions.name,
+      owner: profiles.nickname,
       members: sql<number>`(select count(*)::int from app.pool_members x where x.pool_id = app.pools.id)`,
       isMember: sql<boolean>`exists (select 1 from app.pool_members x where x.pool_id = app.pools.id and x.user_id = ${userId}::uuid)`,
     })
     .from(pools)
     .innerJoin(seasons, eq(seasons.id, pools.seasonId))
-    .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
+        .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
+    .leftJoin(profiles, eq(profiles.id, pools.ownerId))
     .where(code ? or(eq(pools.joinCode, code), eq(pools.inviteToken, codeOrToken)) : eq(pools.inviteToken, codeOrToken.trim()));
   return row ?? null;
 }
