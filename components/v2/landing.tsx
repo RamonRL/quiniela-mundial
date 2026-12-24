@@ -123,6 +123,19 @@ export async function Landing({ eyebrow, title, subtitle }: { eyebrow: string; t
         </div>
       </section>
 
+      {/* Qué es y para qué pide datos: requisito de la verificación de marca de Google OAuth */}
+      <section className="grid gap-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+        <h2 className="font-display text-3xl tracking-tight">Qué es {BRAND.name}</h2>
+        <p className="text-sm">
+          {BRAND.name} es una aplicación web para organizar quinielas de futbol entre amigos, familias y empresas. Creas un grupo, cada participante pronostica los partidos de la jornada y la aplicación calcula los puntos y el ranking con los resultados reales. El calendario, la tabla y los partidos se pueden ver sin cuenta.
+        </p>
+        <h3 className="font-display text-xl tracking-tight">Por qué te pedimos iniciar sesión</h3>
+        <p className="text-sm">
+          La cuenta solo hace falta para crear una quiniela o unirte a una: sirve para guardar tus pronósticos y tus puntos. Puedes entrar con un código por correo o con Google. Si usas Google, recibimos tu nombre, tu correo, tu foto de perfil y el identificador de tu cuenta, y los usamos para crear tu cuenta y reconocerte al volver. No accedemos a tu Gmail, tus contactos ni tus archivos, y no vendemos tus datos.{" "}
+          <Link href="/privacidad" className="text-[var(--color-arena)] underline">Lee la política de privacidad</Link>.
+        </p>
+      </section>
+
       {/* Modos */}
       <section className="grid gap-4 sm:grid-cols-2">
         <Reveal className="grid gap-4 rounded-2xl border border-[var(--color-arena)]/50 bg-[color-mix(in_oklch,var(--color-arena)_5%,var(--color-surface))] p-6">
