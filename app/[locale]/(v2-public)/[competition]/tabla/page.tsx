@@ -18,6 +18,8 @@ const ZONES: Record<string, { from: number; to: number; label: string }[]> = {
 };
 
 export const revalidate = 300;
+// Sin esto Next genera la página en cada visita: la lista vacía activa la caché (ISR) bajo demanda.
+export const generateStaticParams = () => [];
 
 type Props = { params: Promise<{ competition: string }> };
 
@@ -107,7 +109,7 @@ export default async function TablaPage({ params }: Props) {
                   {started && <td className="hidden whitespace-nowrap px-2.5 sm:table-cell"><FormStrip games={form.get(r.name) ?? []} /></td>}
                   <td className="px-1.5 sm:px-2.5">
                     {g && rival && (
-                      <Link href={matchPath(comp.slug, g)} className="press mx-auto grid size-9 place-items-center" title={`${g.home === r.name ? "Recibe a" : "Visita a"} ${rival.name}`}>
+                      <Link href={matchPath(comp.slug, g)} className="press mx-auto grid size-9 place-items-center" prefetch={false} aria-label={`Próximo partido de ${r.name}: contra ${rival.name}`} title={`${g.home === r.name ? "Recibe a" : "Visita a"} ${rival.name}`}>
                         <Crest name={rival.name} crestPath={rival.crest} color={rival.color} size={24} />
                       </Link>
                     )}

@@ -9,6 +9,8 @@ import { knockoutTies } from "@/lib/v2/season-stats";
 import { cn } from "@/lib/utils";
 
 export const revalidate = 300;
+// Sin esto Next genera la página en cada visita: la lista vacía activa la caché (ISR) bajo demanda.
+export const generateStaticParams = () => [];
 
 type Props = { params: Promise<{ competition: string }> };
 

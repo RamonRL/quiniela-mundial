@@ -77,6 +77,8 @@ export function MatchCard({ m, compSlug, tz, date }: { m: PublicMatch; compSlug:
   return (
     <Link
       href={matchPath(compSlug, m)}
+      // El calendario pinta 153: precargarlos todos multiplicaría el tráfico.
+      prefetch={false}
       className="plate press flex items-center gap-4 rounded-2xl px-4 py-3.5 hover:[--plate:38%]"
       style={{ "--h": m.homeColor, "--a": m.awayColor, "--plate": "20%" } as React.CSSProperties}
     >

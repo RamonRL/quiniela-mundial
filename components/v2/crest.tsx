@@ -25,13 +25,13 @@ type Props = {
   priority?: boolean;
 };
 
-/** Escudo oficial (R2/CDN); sin escudo, iniciales sobre el color del club. */
+/** Escudo oficial (R2/CDN); sin escudo, iniciales sobre el color del club. Decorativo: el nombre va siempre al lado o en el aria-label. */
 export function Crest({ name, crestPath, color, size = 36, className, priority }: Props) {
   const src = crestUrl(crestPath, size);
   const style = { width: size, height: size };
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element -- ya pre-dimensionado en R2, sin optimizador de Vercel
-    return <img src={src} alt={name ?? ""} width={size} height={size} loading={priority ? "eager" : "lazy"} decoding="async" className={cn("shrink-0 object-contain", className)} style={style} />;
+    return <img src={src} alt="" width={size} height={size} loading={priority ? "eager" : "lazy"} decoding="async" className={cn("shrink-0 object-contain", className)} style={style} />;
   }
   return (
     <span

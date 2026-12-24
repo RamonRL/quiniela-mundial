@@ -61,8 +61,9 @@ Sentry.init({
   sendDefaultPii: true,
 });
 
-// Session Replay tras la carga completa, desde el CDN de Sentry.
-if (typeof window !== "undefined") {
+// Session Replay tras la carga completa, desde el CDN de Sentry, y solo con
+// sesión iniciada: en las páginas públicas costaba ~400 ms de CPU en móvil.
+if (typeof window !== "undefined" && /(^|; )sb-[^=]*auth-token/.test(document.cookie)) {
   window.addEventListener(
     "load",
     () => {

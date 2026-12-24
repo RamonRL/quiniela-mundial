@@ -13,6 +13,8 @@ import { getCompetition, matchPath, previousSeason, publicMatch, regularStanding
 import { teamForm } from "@/lib/v2/season-stats";
 
 export const revalidate = 300;
+// Sin esto Next genera la página en cada visita: la lista vacía activa la caché (ISR) bajo demanda.
+export const generateStaticParams = () => [];
 
 type Props = { params: Promise<{ competition: string; match: string }> };
 
