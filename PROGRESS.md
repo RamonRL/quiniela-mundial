@@ -1,6 +1,6 @@
 # QuiniFut v2 — Estado
 
-Última actualización: 2026-12-24. Rama `v2`. El estado final del Mundial está en el tag `mundial-2026`.
+Última actualización: 2026-12-25. Rama `v2`. El estado final del Mundial está en el tag `mundial-2026`.
 Plan y decisiones: [`docs/v2/PLAN.md`](docs/v2/PLAN.md).
 
 ## Fase 0 — Preparación ✅
@@ -53,7 +53,7 @@ Pendiente (orden aproximado):
 - [ ] Paddle live: pases y webhook creados; falta que Paddle apruebe quinifut.com y activar los precios (LANZAMIENTO.md).
 - [x] Novedades en la portada (`/gestion/novedades`).
 - [ ] Patrocinadores por quiniela (tabla `pool_sponsors` sin UI): falta decidir en qué pase.
-- [x] **Segundo rework visual** (rama `v2`, sin publicar): todas las pantallas rehechas; pronosticar con autoguardado (cola única por persona y quiniela, sobrevive sin red y a la sesión caducada), chat instantáneo, 404 y errores propios. Revisión independiente: 10 fallos, los 10 corregidos.
+- [x] **Segundo rework visual** (publicado en quinifut.com el 2026-12-25; versión anterior para volver atrás: `ecdcde0`): todas las pantallas rehechas; pronosticar con autoguardado (cola única por persona y quiniela, sobrevive sin red y a la sesión caducada), chat instantáneo, 404 y errores propios. Revisión independiente: 10 fallos, los 10 corregidos.
 - [x] Calendario, tabla, Liguilla y estadísticas ahora sí salen de caché (faltaba `generateStaticParams`: se generaban en cada visita).
 - [x] Carga del rework en el preview (3 sesiones de prueba, 200 páginas/s con sesión + 100/s públicas): p95 450–470 ms, 0 fallos con sesión. En frío se agotaban las 200 conexiones de Supavisor (11 % de fallos): ahora se reintenta (`retryWhenPoolerFull`) y la misma prueba en frío da 0. Con picos mayores hará falta un plan de cómputo superior en Supabase.
 - [ ] Lighthouse móvil ≥ 90: en el mismo equipo, producción 52–61 y la rama 82–92 en local, 72–82 en el preview. JS común 137 → 105 KB; Sentry y la etiqueta de Google se cargan bajo demanda. Queda el LCP simulado (3,2–3,8 s; objetivo < 2,5 s).
